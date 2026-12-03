@@ -1,20 +1,21 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToaster } from '@/context/ToasterContext'
 import { useForm } from 'react-hook-form'
 import { createPortal } from 'react-dom'
 import type { Escenario, ProgramaDia, DiaForm } from '@/types/programa'
 import { addDia, updateDia, deleteDia } from '@/lib/actions/programa'
+import { rangoAnioPrograma } from '@/lib/programa-anio'
 
 interface Props {
+  anio: string
   escenarios: Escenario[]
   dias: ProgramaDia[]
-  onUpdate: (escenarioId?: number) => void
 }
 
-export function GestionDias({ escenarios, dias, onUpdate }: Props) {
+export function GestionDias({ anio, escenarios, dias }: Props) {
   const t = useTranslations('ProgramaPage.dias')
   const tActions = useTranslations('ProgramaPage.actions')
   const tDelete = useTranslations('ProgramaPage.delete')
@@ -23,18 +24,14 @@ export function GestionDias({ escenarios, dias, onUpdate }: Props) {
   const [editingDia, setEditingDia] = useState<ProgramaDia | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [filterEscenario, setFilterEscenario] = useState<number | null>(null)
+  const [fechaMinima, fechaMaxima] = rangoAnioPrograma(anio)
 
   const {
     register,
     handleSubmit,
     formState: { errors },
     reset,
-    watch,
   } = useForm<DiaForm>()
-
-  useEffect(() => {
-    onUpdate(filterEscenario || undefined)
-  }, [filterEscenario])
 
   const handleOpen = (dia?: ProgramaDia) => {
     if (dia) {
@@ -62,13 +59,12 @@ export function GestionDias({ escenarios, dias, onUpdate }: Props) {
     setIsLoading(true)
     try {
       const result = editingDia
-        ? await updateDia(editingDia.id, { ...data, active: editingDia.active })
-        : await addDia(data)
+        ? await updateDia(editingDia.id, { ...data, active: editingDia.active }, anio)
+        : await addDia(data, anio)
 
       if (result?.success) {
         notify(t('toast.success'), 'success')
         handleClose()
-        onUpdate(filterEscenario || undefined)
       } else {
         notify(result?.error || t('toast.error'), 'error')
       }
@@ -84,10 +80,9 @@ export function GestionDias({ escenarios, dias, onUpdate }: Props) {
     if (!confirm(tDelete('message'))) return
 
     try {
-      const res = await deleteDia(id)
+      const res = await deleteDia(id, anio)
       if (res?.success) {
         notify(t('toast.deleteSuccess'), 'success')
-        onUpdate(filterEscenario || undefined)
       } else {
         notify(t('toast.deleteError'), 'error')
       }
@@ -168,7 +163,8 @@ export function GestionDias({ escenarios, dias, onUpdate }: Props) {
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' />
                         </svg>
                         <span className='font-semibold text-white'>
-                          {new Date(dia.date).toLocaleDateString('es-ES', { 
+                          {new Date(dia.date).toLocaleDateString('es-ES', {
+                            timeZone: 'UTC',
                             year: 'numeric', 
                             month: 'long', 
                             day: 'numeric' 
@@ -253,6 +249,8 @@ export function GestionDias({ escenarios, dias, onUpdate }: Props) {
                   </label>
                   <input
                     type='date'
+                    min={fechaMinima}
+                    max={fechaMaxima}
                     {...register('date', { required: t('form.errors.required') })}
                     className='w-full rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3 text-sm text-white transition focus:border-blue-400/60 focus:outline-none'
                   />

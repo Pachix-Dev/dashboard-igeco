@@ -5,15 +5,17 @@ import { useTranslations } from 'next-intl'
 import type { Escenario, FeriaName } from '@/types/programa'
 
 interface Props {
+  anio: string
   escenarios: Escenario[]
 }
 
-export function VistaCompleta({ escenarios }: Props) {
+export function VistaCompleta({ anio, escenarios }: Props) {
   const t = useTranslations('ProgramaPage.vista')
   const [programaCompleto, setProgramaCompleto] = useState<any[]>([])
   const [stats, setStats] = useState<any>({})
   const [filterFeria, setFilterFeria] = useState<FeriaName | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(false)
 
   const feriaOptions = Array.from(
     new Set(
@@ -24,24 +26,37 @@ export function VistaCompleta({ escenarios }: Props) {
   )
 
   useEffect(() => {
-    loadProgramaCompleto(filterFeria)
-  }, [filterFeria])
+    const controller = new AbortController()
 
-  const loadProgramaCompleto = async (feria?: FeriaName | null) => {
-    setLoading(true)
-    try {
-      const query = feria ? `?feria=${encodeURIComponent(feria)}` : ''
-      const response = await fetch(`/api/programa/completo${query}`)
-      const data = await response.json()
-      if (response.ok) {
+    const loadProgramaCompleto = async () => {
+      setLoading(true)
+      setError(false)
+      try {
+        const query = filterFeria ? `?feria=${encodeURIComponent(filterFeria)}` : ''
+        const response = await fetch(`/api/programa/${anio}/completo${query}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const data = await response.json()
+        if (controller.signal.aborted) return
         setProgramaCompleto(data.data || [])
         setStats(data.stats || {})
+      } catch (error) {
+        if (controller.signal.aborted) return
+        console.error('Error:', error)
+        setError(true)
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
       }
-    } catch (error) {
-      console.error('Error:', error)
-    } finally {
-      setLoading(false)
     }
+
+    void loadProgramaCompleto()
+    return () => controller.abort()
+  }, [anio, filterFeria])
+
+  if (error) {
+    return <p role='alert' className='py-12 text-center text-sm text-rose-300'>{t('loadError')}</p>
   }
 
   if (loading) {
@@ -125,7 +140,8 @@ export function VistaCompleta({ escenarios }: Props) {
                       </svg>
                       <div>
                         <h3 className='font-bold text-white'>
-                          {new Date(dia.date).toLocaleDateString('es-ES', { 
+                          {new Date(dia.date).toLocaleDateString('es-ES', {
+                            timeZone: 'UTC',
                             weekday: 'long',
                             year: 'numeric',
                             month: 'long',

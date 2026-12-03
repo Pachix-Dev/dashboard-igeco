@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import db from '@/lib/db'
+import { rangoAnioPrograma } from '@/lib/programa-anio'
 
 export async function responderProgramaCompleto(req: Request, anio?: string) {
   try {
@@ -45,7 +46,7 @@ export async function responderProgramaCompleto(req: Request, anio?: string) {
 
     if (anio) {
       query += ' AND pd.date BETWEEN ? AND ?'
-      params.push(`${anio}-01-01`, `${anio}-12-31`)
+      params.push(...rangoAnioPrograma(anio))
     }
 
     if (escenarioId) {
@@ -69,7 +70,7 @@ export async function responderProgramaCompleto(req: Request, anio?: string) {
 
     // Obtener todos los ponentes de las conferencias
     const conferenciaIds = rows
-      .filter((row: any) => row.conferencia_id)
+      .filter((row: any) => row.conferencia_id !== null)
       .map((row: any) => row.conferencia_id)
 
     let ponentes: any = []
@@ -104,7 +105,7 @@ export async function responderProgramaCompleto(req: Request, anio?: string) {
       }
 
       // Si hay día
-      if (row.dia_id) {
+      if (row.dia_id !== null) {
         // Inicializar día si no existe
         if (!programaOrganizado[row.escenario_id].dias[row.dia_id]) {
           programaOrganizado[row.escenario_id].dias[row.dia_id] = {
@@ -117,7 +118,7 @@ export async function responderProgramaCompleto(req: Request, anio?: string) {
         }
 
         // Si hay conferencia
-        if (row.conferencia_id) {
+        if (row.conferencia_id !== null) {
           const tags = row.tags || []
           const conferencia = {
             id: row.conferencia_id,

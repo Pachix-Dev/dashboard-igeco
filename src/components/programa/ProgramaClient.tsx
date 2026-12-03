@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useTransition } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import { GestionEscenarios } from './GestionEscenarios'
@@ -10,80 +11,25 @@ import { VistaCompleta } from './VistaCompleta'
 import type { Escenario, ProgramaDia, Conferencia } from '@/types/programa'
 
 type ProgramaClientProps = {
-  initialEscenarios?: Escenario[]
-  initialDias?: ProgramaDia[]
+  anio: string
+  anios: string[]
+  escenarios: Escenario[]
+  dias: ProgramaDia[]
+  conferencias: Conferencia[]
 }
 
-export function ProgramaClient({ initialEscenarios = [], initialDias = [] }: ProgramaClientProps) {
+export function ProgramaClient({ anio, anios, escenarios, dias, conferencias }: ProgramaClientProps) {
   const t = useTranslations('ProgramaPage')
   const [activeTab, setActiveTab] = useState('escenarios')
-  
+  const [cambiandoAnio, startTransition] = useTransition()
+  const pathname = usePathname()
+  const router = useRouter()
+  const searchParams = useSearchParams()
 
-  // Estados para datos
-  const [escenarios, setEscenarios] = useState<Escenario[]>(initialEscenarios)
-  const [dias, setDias] = useState<ProgramaDia[]>(initialDias)
-  const [conferencias, setConferencias] = useState<Conferencia[]>([])
-
-  // Cargar datos iniciales
-  useEffect(() => {
-    if (!initialEscenarios?.length) {
-      loadEscenarios()
-    }
-    if (!initialDias?.length) {
-      loadDias() // Cargar días al inicio para que estén disponibles en conferencias
-    }
-  }, [initialEscenarios?.length, initialDias?.length])
-
-  // Cargar días cuando se cambia a la pestaña de conferencias
-  useEffect(() => {
-    if (activeTab === 'conferencias' && dias.length === 0) {
-      loadDias()
-    }
-    if (activeTab === 'conferencias' && conferencias.length === 0) {
-      loadConferencias()
-    }
-  }, [activeTab, dias.length])
-
-  const loadEscenarios = async () => {
-    try {
-      const response = await fetch('/api/programa/escenarios')
-      const data = await response.json()
-      if (response.ok) {
-        setEscenarios(data.data || [])
-      }
-    } catch (error) {
-      console.error('Error al cargar escenarios:', error)
-    }
-  }
-
-  const loadDias = async (escenarioId?: number) => {
-    try {
-      const url = escenarioId 
-        ? `/api/programa/dias?escenario_id=${escenarioId}`
-        : '/api/programa/dias'
-      const response = await fetch(url)
-      const data = await response.json()
-      if (response.ok) {
-        setDias(data.data || [])
-      }
-    } catch (error) {
-      console.error('Error al cargar días:', error)
-    }
-  }
-
-  const loadConferencias = async (diaId?: number) => {
-    try {
-      const url = diaId 
-        ? `/api/programa/conferencias?dia_id=${diaId}`
-        : '/api/programa/conferencias'
-      const response = await fetch(url)
-      const data = await response.json()
-      if (response.ok) {
-        setConferencias(data.data || [])
-      }
-    } catch (error) {
-      console.error('Error al cargar conferencias:', error)
-    }
+  const cambiarAnio = (siguienteAnio: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('anio', siguienteAnio)
+    startTransition(() => router.push(`${pathname}?${params}`, { scroll: false }))
   }
 
   const tabs = [
@@ -95,17 +41,35 @@ export function ProgramaClient({ initialEscenarios = [], initialDias = [] }: Pro
 
   return (
     <div className='space-y-6'>
-      {/* Header */}
-      <div className='flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
-        <div>
-          <div className='mb-2 flex items-center gap-3'>
-            <h1 className='text-3xl font-bold text-white'>{t('title')}</h1>
-            <span className='rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-200'>
-              {t('badge', { count: escenarios.length })}
-            </span>
-          </div>
-          <p className='text-sm text-slate-400'>{t('subtitle')}</p>
+      <header>
+        <div className='mb-2 flex flex-wrap items-center gap-x-3 gap-y-2'>
+          <h1 className='text-2xl font-bold text-white sm:text-3xl'>{t('title')}</h1>
+          <span className='rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-200'>
+            {t('badge', { count: escenarios.length })}
+          </span>
         </div>
+        <p className='text-sm text-slate-400'>{t('subtitle')}</p>
+      </header>
+
+      <div className='grid gap-3 rounded-2xl border border-blue-400/25 bg-blue-950/25 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-5'>
+        <div>
+          <label htmlFor='programa-anio' className='block font-semibold text-white'>
+            {t('year')}
+          </label>
+          <p id='programa-anio-ayuda' className='mt-1 text-sm leading-relaxed text-slate-300'>
+            {t('yearHelp')}
+          </p>
+        </div>
+        <select
+          id='programa-anio'
+          aria-describedby='programa-anio-ayuda'
+          value={anio}
+          onChange={(event) => cambiarAnio(event.target.value)}
+          disabled={cambiandoAnio}
+          className='min-h-12 w-full cursor-pointer rounded-xl border border-blue-400/50 bg-slate-950 px-4 font-semibold tabular-nums text-white transition hover:border-blue-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 disabled:cursor-wait disabled:opacity-60 sm:min-w-36'
+        >
+          {anios.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
+        </select>
       </div>
 
       {/* Tabs */}
@@ -129,30 +93,27 @@ export function ProgramaClient({ initialEscenarios = [], initialDias = [] }: Pro
       </div>
 
       {/* Contenido de las tabs */}
-      <div className='min-h-[500px]'>
+      <div key={anio} aria-busy={cambiandoAnio} className='min-h-[500px]'>
         {activeTab === 'escenarios' && (
-          <GestionEscenarios
-            escenarios={escenarios}
-            onUpdate={loadEscenarios}
-          />
+          <GestionEscenarios escenarios={escenarios} />
         )}
         {activeTab === 'dias' && (
           <GestionDias
+            anio={anio}
             escenarios={escenarios}
             dias={dias}
-            onUpdate={loadDias}
           />
         )}
         {activeTab === 'conferencias' && (
           <GestionConferencias
+            anio={anio}
             escenarios={escenarios}
             dias={dias}
             conferencias={conferencias}
-            onUpdate={loadConferencias}
           />
         )}
         {activeTab === 'vista' && (
-          <VistaCompleta escenarios={escenarios} />
+          <VistaCompleta anio={anio} escenarios={escenarios} />
         )}
       </div>
     </div>

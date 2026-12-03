@@ -784,6 +784,8 @@
   },
   "ProgramaPage": {
     "panel": "Panel",
+    "year": "Program edition",
+    "yearHelp": "Choose the year to view its schedule and manage its days and conferences.",
     "title": "Conference Program",
     "badge": "{count} active",
     "subtitle": "Manage stages, days, conferences and speakers from a unified panel.",
@@ -824,7 +826,8 @@
         "success": "Stage saved successfully",
         "error": "Error saving stage",
         "deleteSuccess": "Stage deleted",
-        "deleteError": "Error deleting"
+        "deleteError": "Error deleting",
+        "hasDays": "A stage with scheduled days cannot be deleted."
       }
     },
     "dias": {
@@ -876,6 +879,7 @@
       },
       "table": {
         "noData": "No conferences configured",
+        "addDayFirst": "Add a day to this edition before creating conferences.",
         "ponentes": "speakers"
       },
       "form": {
@@ -951,6 +955,7 @@
         "ponentes": "Speakers"
       },
       "noData": "No program configured",
+      "loadError": "The program could not be loaded.",
       "emptyDay": "No conferences scheduled"
     },
     "actions": {

@@ -83,55 +83,6 @@ export async function fetchDias(): Promise<Dia[]> {
     }
 }
 
-// Versión específica para el módulo Programa con tipos compatibles
-import type { Escenario as ProgramaEscenario, ProgramaDia as ProgramaDiaType } from '@/types/programa'
-
-export async function fetchProgramaEscenarios(): Promise<ProgramaEscenario[]> {
-    try {
-        const [rows] = await db.query<any[]>(
-            'SELECT id, name, feria, description, description_eng, location, capacity, active, created_at, updated_at FROM escenarios'
-        );
-        return rows.map((r) => ({
-            id: r.id,
-            name: r.name,
-            feria: r.feria ?? undefined,
-            description: r.description ?? undefined,
-            description_eng: r.description_eng ?? undefined,
-            location: r.location ?? undefined,
-            capacity: r.capacity ?? undefined,
-            active: !!r.active,
-            created_at: String(r.created_at),
-            updated_at: String(r.updated_at),
-        })) as ProgramaEscenario[];
-    } catch (error) {
-        console.error('Database Error: ', error);
-        throw new Error('Error fetching programa escenarios');
-    }
-}
-
-export async function fetchProgramaDias(escenarioId?: number): Promise<ProgramaDiaType[]> {
-    try {
-        let query = `
-            SELECT pd.id, pd.escenario_id, pd.date, pd.name, pd.description, pd.active, pd.created_at,
-                 e.name as escenario_name, e.location as escenario_location, e.feria as escenario_feria
-            FROM programa_dias pd
-            LEFT JOIN escenarios e ON pd.escenario_id = e.id
-            WHERE pd.active = 1
-        `;
-        const params: any[] = [];
-        if (escenarioId) {
-            query += ' AND pd.escenario_id = ?';
-            params.push(escenarioId);
-        }
-        query += ' ORDER BY pd.date ASC';
-        const [rows] = await db.query<any[]>(query, params);
-        return rows as any;
-    } catch (error) {
-        console.error('Database Error: ', error);
-        throw new Error('Error fetching programa dias');
-    }
-}
-
 interface JWTPayload {
   id: number;
   email: string;

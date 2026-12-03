@@ -10,10 +10,9 @@ import { addEscenario, updateEscenario, deleteEscenario } from '@/lib/actions/pr
 
 interface Props {
   escenarios: Escenario[]
-  onUpdate: () => void
 }
 
-export function GestionEscenarios({ escenarios, onUpdate }: Props) {
+export function GestionEscenarios({ escenarios }: Props) {
   const t = useTranslations('ProgramaPage.escenarios')
   const tActions = useTranslations('ProgramaPage.actions')
   const tDelete = useTranslations('ProgramaPage.delete')
@@ -63,7 +62,6 @@ export function GestionEscenarios({ escenarios, onUpdate }: Props) {
       if (result?.success) {
         notify(t('toast.success'), 'success')
         handleClose()
-        onUpdate()
       } else {
         notify(result?.error || t('toast.error'), 'error')
       }
@@ -82,9 +80,8 @@ export function GestionEscenarios({ escenarios, onUpdate }: Props) {
       const res = await deleteEscenario(id)
       if (res?.success) {
         notify(t('toast.deleteSuccess'), 'success')
-        onUpdate()
       } else {
-        notify(t('toast.deleteError'), 'error')
+        notify(t(res.reason === 'hasDays' ? 'toast.hasDays' : 'toast.deleteError'), 'error')
       }
     } catch (error) {
       console.error('Error:', error)

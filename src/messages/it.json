@@ -784,6 +784,8 @@
   },
   "ProgramaPage": {
     "panel": "Pannello",
+    "year": "Edizione del programma",
+    "yearHelp": "Scegli l’anno per consultare il programma e gestire le sue giornate e conferenze.",
     "title": "Programma Conferenze",
     "badge": "{count} attivo",
     "subtitle": "Gestisci scenari, giorni, conferenze e relatori da un pannello unificato.",
@@ -824,7 +826,8 @@
         "success": "Scenario salvato correttamente",
         "error": "Errore nel salvataggio dello scenario",
         "deleteSuccess": "Scenario eliminato",
-        "deleteError": "Errore nell'eliminazione"
+        "deleteError": "Errore nell'eliminazione",
+        "hasDays": "Non è possibile eliminare uno scenario con giornate associate."
       }
     },
     "dias": {
@@ -876,6 +879,7 @@
       },
       "table": {
         "noData": "Nessuna conferenza configurata",
+        "addDayFirst": "Aggiungi una giornata a questa edizione prima di creare conferenze.",
         "ponentes": "relatori"
       },
       "form": {
@@ -951,6 +955,7 @@
         "ponentes": "Relatori"
       },
       "noData": "Nessun programma configurato",
+      "loadError": "Impossibile caricare il programma.",
       "emptyDay": "Nessuna conferenza programmata"
     },
     "actions": {

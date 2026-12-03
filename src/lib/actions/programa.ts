@@ -2,6 +2,8 @@
 
 import db from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { esAnioPrograma, esFechaDelAnioPrograma, rangoAnioPrograma } from '@/lib/programa-anio';
 import type { Escenario, ProgramaDia, Conferencia } from '@/types/programa';
 
 // Listados
@@ -23,15 +25,27 @@ export async function getEscenarios(): Promise<Escenario[]> {
   }));
 }
 
-export async function getDias(escenarioId?: number): Promise<ProgramaDia[]> {
+export async function getAniosPrograma(): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    'SELECT DISTINCT YEAR(date) AS anio FROM programa_dias'
+  );
+  return rows.map((row) => String(row.anio)).filter(esAnioPrograma);
+}
+
+export async function getDias(escenarioId?: number, anio?: string): Promise<ProgramaDia[]> {
+  const fecha = anio ? 'CAST(pd.date AS CHAR) AS date' : 'pd.date';
   let query = `
-      SELECT pd.id, pd.escenario_id, pd.date, pd.name, pd.description, pd.active, pd.created_at,
+      SELECT pd.id, pd.escenario_id, ${fecha}, pd.name, pd.description, pd.active, pd.created_at,
         e.name as escenario_name, e.location as escenario_location, e.feria as escenario_feria
     FROM programa_dias pd
     LEFT JOIN escenarios e ON pd.escenario_id = e.id
     WHERE pd.active = 1
   `;
-  const params: any[] = [];
+  const params: (number | string)[] = [];
+  if (anio) {
+    query += ' AND pd.date BETWEEN ? AND ?';
+    params.push(...rangoAnioPrograma(anio));
+  }
   if (escenarioId) {
     query += ' AND pd.escenario_id = ?';
     params.push(escenarioId);
@@ -41,7 +55,7 @@ export async function getDias(escenarioId?: number): Promise<ProgramaDia[]> {
   return rows as any;
 }
 
-export async function getConferencias(diaId?: number): Promise<Conferencia[]> {
+export async function getConferencias(diaId?: number, anio?: string): Promise<Conferencia[]> {
   let query = `
     SELECT pc.*, pd.date, pd.name as dia_name, e.id as escenario_id, e.name as escenario_name, e.feria as escenario_feria,
            COUNT(pcp.id) as total_ponentes
@@ -51,7 +65,11 @@ export async function getConferencias(diaId?: number): Promise<Conferencia[]> {
     LEFT JOIN programa_conferencia_ponentes pcp ON pc.id = pcp.conferencia_id
     WHERE pc.active = 1
   `;
-  const params: any[] = [];
+  const params: (number | string)[] = [];
+  if (anio) {
+    query += ' AND pd.active = 1 AND pd.date BETWEEN ? AND ?';
+    params.push(...rangoAnioPrograma(anio));
+  }
   if (diaId) {
     query += ' AND pc.dia_id = ?';
     params.push(diaId);
@@ -61,14 +79,15 @@ export async function getConferencias(diaId?: number): Promise<Conferencia[]> {
   return rows as any;
 }
 
-export async function getConferenciaById(id: number): Promise<any | null> {
+export async function getConferenciaById(id: number, anio?: string): Promise<any | null> {
+  const filtroAnio = anio ? ' AND pd.active = 1 AND pd.date BETWEEN ? AND ?' : '';
   const [confs]: any = await db.query(
     `SELECT pc.*, pd.date, pd.name as dia_name, e.id as escenario_id, e.name as escenario_name, e.feria as escenario_feria
      FROM programa_conferencias pc
      LEFT JOIN programa_dias pd ON pc.dia_id = pd.id
      LEFT JOIN escenarios e ON pd.escenario_id = e.id
-     WHERE pc.id = ? AND pc.active = 1`,
-    [id]
+     WHERE pc.id = ? AND pc.active = 1${filtroAnio}`,
+    anio ? [id, ...rangoAnioPrograma(anio)] : [id]
   );
   if (!confs || confs.length === 0) return null;
   const conf = confs[0];
@@ -102,15 +121,35 @@ export async function updateEscenario(id: number, data: { name: string; feria: s
 }
 
 export async function deleteEscenario(id: number) {
-  await db.query('DELETE FROM escenarios WHERE id = ?', [id]);
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.query('SELECT id FROM escenarios WHERE id = ? FOR UPDATE', [id]);
+    const [dias] = await connection.query<RowDataPacket[]>(
+      'SELECT id FROM programa_dias WHERE escenario_id = ? LIMIT 1 FOR UPDATE',
+      [id]
+    );
+    if (dias.length > 0) {
+      await connection.rollback();
+      return { success: false, reason: 'hasDays' as const };
+    }
+    await connection.query('DELETE FROM escenarios WHERE id = ?', [id]);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
   revalidatePath('/[locale]/dashboard/programa', 'page');
   return { success: true };
 }
 
 // Días CRUD
-export async function addDia(data: { escenario_id: number; date: string; name?: string; description?: string }) {
+export async function addDia(data: { escenario_id: number; date: string; name?: string; description?: string }, anio: string) {
   const { escenario_id, date, name, description } = data;
   if (!escenario_id || !date) return { success: false, error: 'escenario_id y date son requeridos' };
+  if (!esFechaDelAnioPrograma(date, anio)) return { success: false, error: 'La fecha debe pertenecer al año seleccionado' };
   // Verificar si existe un día inactivo con mismo escenario_id y date
   const [rows]: any = await db.query('SELECT id FROM programa_dias WHERE escenario_id = ? AND date = ? AND active = 0', [escenario_id, date]);
   if (rows && rows.length > 0) {
@@ -124,28 +163,50 @@ export async function addDia(data: { escenario_id: number; date: string; name?: 
   return { success: true };
 }
 
-export async function updateDia(id: number, data: { date: string; name?: string; description?: string; active?: boolean }) {
+export async function updateDia(id: number, data: { date: string; name?: string; description?: string; active?: boolean }, anio: string) {
   const { date, name, description, active } = data;
-  if (!date) return { success: false, error: 'date es requerido' };
-  await db.query('UPDATE programa_dias SET date = ?, name = ?, description = ?, active = ? WHERE id = ?', [date, name || null, description || null, active ? 1 : 0, id]);
+  if (!esFechaDelAnioPrograma(date, anio)) return { success: false, error: 'La fecha debe pertenecer al año seleccionado' };
+  const [result] = await db.query<ResultSetHeader>(
+    'UPDATE programa_dias SET date = ?, name = ?, description = ?, active = ? WHERE id = ? AND date BETWEEN ? AND ?',
+    [date, name || null, description || null, active ? 1 : 0, id, ...rangoAnioPrograma(anio)]
+  );
+  if (!result.affectedRows) return { success: false, error: 'No se encontró el día en el año seleccionado' };
   revalidatePath('/[locale]/dashboard/programa', 'page');
   return { success: true };
 }
 
-export async function deleteDia(id: number) {
-  await db.query('UPDATE programa_dias SET active = 0 WHERE id = ?', [id]);
+export async function deleteDia(id: number, anio: string) {
+  if (!esAnioPrograma(anio)) return { success: false };
+  const [result] = await db.query<ResultSetHeader>(
+    'UPDATE programa_dias SET active = 0 WHERE id = ? AND date BETWEEN ? AND ?',
+    [id, ...rangoAnioPrograma(anio)]
+  );
+  if (!result.affectedRows) return { success: false };
   revalidatePath('/[locale]/dashboard/programa', 'page');
   return { success: true };
 }
 
 // Conferencias CRUD
-export async function addConferencia(data: { dia_id: number; title: string; title_eng: string; description?: string; description_eng?: string; start_time: string; end_time: string; room?: string; language?: string; type: string; capacity?: number; tags?: any[]; company_logo?: string; ponentes?: Array<{ ponente_id: number; role?: string; order_index?: number }> }) {
-  const { dia_id, title, title_eng, description, description_eng, start_time, end_time, room, language, type, capacity, tags, company_logo, ponentes } = data as any;
+async function existeDiaActivoDelAnio(connection: PoolConnection, diaId: number, anio: string) {
+  const [dias] = await connection.query<RowDataPacket[]>(
+    'SELECT id FROM programa_dias WHERE id = ? AND active = 1 AND date BETWEEN ? AND ? FOR UPDATE',
+    [diaId, ...rangoAnioPrograma(anio)]
+  );
+  return dias.length > 0;
+}
+
+export async function addConferencia(data: { dia_id: number; title: string; title_eng: string; description?: string; description_eng?: string; start_time: string; end_time: string; room?: string; language?: string; type: string; capacity?: number; tags?: any[]; company_logo?: string; ponentes?: Array<{ ponente_id: number; role?: string; order_index?: number }> }, anio: string) {
+  const { dia_id, title, title_eng, description, description_eng, start_time, end_time, room, language, type, capacity, tags, company_logo, ponentes } = data;
   if (!dia_id || !title || !title_eng || !start_time || !end_time) return { success: false, error: 'Día, título, título en inglés, hora inicio y hora fin son requeridos' };
-  const connection = await (db as any).getConnection();
+  if (!esAnioPrograma(anio)) return { success: false, error: 'Año del programa inválido' };
+  const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
-    const [result]: any = await connection.query(
+    if (!await existeDiaActivoDelAnio(connection, dia_id, anio)) {
+      await connection.rollback();
+      return { success: false, error: 'Selecciona un día activo del año seleccionado' };
+    }
+    const [result] = await connection.query<ResultSetHeader>(
       `INSERT INTO programa_conferencias 
        (dia_id, title, title_eng, description, description_eng, start_time, end_time, room, \`language\`, type, capacity, tags, company_logo, active) 
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
@@ -171,12 +232,27 @@ export async function addConferencia(data: { dia_id: number; title: string; titl
   }
 }
 
-export async function updateConferencia(id: number, data: { dia_id?: number; title: string; title_eng: string; description?: string; description_eng?: string; start_time: string; end_time: string; room?: string; language?: string; type: string; capacity?: number; tags?: any[]; company_logo?: string; active?: number; ponentes?: Array<{ ponente_id: number; role?: string; order_index?: number }> }) {
-  const { dia_id, title, title_eng, description, description_eng, start_time, end_time, room, language, type, capacity, tags, company_logo, active, ponentes } = data as any;
+export async function updateConferencia(id: number, data: { dia_id?: number; title: string; title_eng: string; description?: string; description_eng?: string; start_time: string; end_time: string; room?: string; language?: string; type: string; capacity?: number; tags?: any[]; company_logo?: string; active?: number; ponentes?: Array<{ ponente_id: number; role?: string; order_index?: number }> }, anio: string) {
+  const { dia_id, title, title_eng, description, description_eng, start_time, end_time, room, language, type, capacity, tags, company_logo, active, ponentes } = data;
   if (!title || !title_eng || !start_time || !end_time) return { success: false, error: 'Campos requeridos faltantes' };
-  const connection = await (db as any).getConnection();
+  if (!esAnioPrograma(anio)) return { success: false, error: 'Año del programa inválido' };
+  const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
+    const [conferencias] = await connection.query<RowDataPacket[]>(
+      `SELECT pc.dia_id FROM programa_conferencias pc
+       INNER JOIN programa_dias pd ON pc.dia_id = pd.id
+       WHERE pc.id = ? AND pc.active = 1 AND pd.active = 1 AND pd.date BETWEEN ? AND ? FOR UPDATE`,
+      [id, ...rangoAnioPrograma(anio)]
+    );
+    if (conferencias.length === 0) {
+      await connection.rollback();
+      return { success: false, error: 'No se encontró la conferencia en el año seleccionado' };
+    }
+    if (dia_id && dia_id !== conferencias[0].dia_id && !await existeDiaActivoDelAnio(connection, dia_id, anio)) {
+      await connection.rollback();
+      return { success: false, error: 'Selecciona un día activo del año seleccionado' };
+    }
     await connection.query(
       `UPDATE programa_conferencias 
        SET dia_id = COALESCE(?, dia_id), title = ?, title_eng = ?, description = ?, description_eng = ?, start_time = ?, end_time = ?, room = ?, \`language\` = ?, type = ?, capacity = ?, tags = ?, company_logo = ?, active = COALESCE(?, active)
@@ -203,8 +279,14 @@ export async function updateConferencia(id: number, data: { dia_id?: number; tit
   }
 }
 
-export async function deleteConferencia(id: number) {
-  await db.query('UPDATE programa_conferencias SET active = 0 WHERE id = ?', [id]);
+export async function deleteConferencia(id: number, anio: string) {
+  if (!esAnioPrograma(anio)) return { success: false };
+  const [result] = await db.query<ResultSetHeader>(
+    `UPDATE programa_conferencias pc INNER JOIN programa_dias pd ON pc.dia_id = pd.id
+     SET pc.active = 0 WHERE pc.id = ? AND pd.date BETWEEN ? AND ?`,
+    [id, ...rangoAnioPrograma(anio)]
+  );
+  if (!result.affectedRows) return { success: false };
   revalidatePath('/[locale]/dashboard/programa', 'page');
   return { success: true };
 }

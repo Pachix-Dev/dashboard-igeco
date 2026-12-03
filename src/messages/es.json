@@ -785,6 +785,8 @@
   },
   "ProgramaPage": {
     "panel": "Panel",
+    "year": "Edición del programa",
+    "yearHelp": "Elige el año para consultar la agenda y gestionar sus días y conferencias.",
     "title": "Programa de Conferencias",
     "badge": "{count} activo",
     "subtitle": "Gestiona escenarios, días, conferencias y ponentes desde un panel unificado.",
@@ -825,7 +827,8 @@
         "success": "Escenario guardado correctamente",
         "error": "Error al guardar escenario",
         "deleteSuccess": "Escenario eliminado",
-        "deleteError": "Error al eliminar"
+        "deleteError": "Error al eliminar",
+        "hasDays": "No se puede eliminar un escenario con días asociados."
       }
     },
     "dias": {
@@ -877,6 +880,7 @@
       },
       "table": {
         "noData": "No hay conferencias configuradas",
+        "addDayFirst": "Agrega un día en esta edición para poder crear conferencias.",
         "ponentes": "ponentes"
       },
       "form": {
@@ -952,6 +956,7 @@
         "ponentes": "Ponentes"
       },
       "noData": "No hay programa configurado",
+      "loadError": "No se pudo cargar el programa.",
       "emptyDay": "Sin conferencias programadas"
     },
     "actions": {

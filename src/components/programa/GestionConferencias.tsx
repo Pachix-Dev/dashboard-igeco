@@ -17,15 +17,14 @@ import {
   addConferencia,
   updateConferencia,
   deleteConferencia,
-  getConferencias,
   getConferenciaById,
 } from "@/lib/actions/programa";
 
 interface Props {
+  anio: string;
   escenarios: Escenario[];
   dias: ProgramaDia[];
   conferencias: Conferencia[];
-  onUpdate: (diaId?: number) => void;
 }
 
 interface Ponente {
@@ -36,10 +35,10 @@ interface Ponente {
 }
 
 export function GestionConferencias({
+  anio,
   escenarios,
   dias,
   conferencias,
-  onUpdate,
 }: Props) {
   const t = useTranslations("ProgramaPage.conferencias");
   const tActions = useTranslations("ProgramaPage.actions");
@@ -130,10 +129,6 @@ export function GestionConferencias({
   }, [filterFeria, filterEscenario, dias, escenariosById]);
 
   useEffect(() => {
-    onUpdate(filterDia || undefined);
-  }, [filterDia, onUpdate]);
-
-  useEffect(() => {
     loadPonentes();
   }, []);
 
@@ -188,7 +183,7 @@ export function GestionConferencias({
 
   const loadConferenciaCompleta = async (id: number) => {
     try {
-      const conf = await getConferenciaById(id);
+      const conf = await getConferenciaById(id, anio);
       if (conf) {
         reset({
           dia_id: conf.dia_id,
@@ -213,6 +208,8 @@ export function GestionConferencias({
         setLogoFile(null);
         setLogoPreview(getLogoUrl(conf.company_logo));
         setIsModalOpen(true);
+      } else {
+        notify(t("toast.error"), "error");
       }
     } catch (error) {
       console.error("Error:", error);
@@ -277,19 +274,17 @@ export function GestionConferencias({
         companyLogo = uploadData.path || "";
       }
 
-      const payload = { ...data, company_logo: companyLogo };
+      const payload = { ...data, title_eng: data.title_eng ?? "", company_logo: companyLogo };
 
-      if (editingConferencia) {
-        await updateConferencia(editingConferencia.id, {
-          active: editingConferencia.active,
-          ...payload,
-        } as any);
-      } else {
-        await addConferencia(payload as any);
+      const result = editingConferencia
+        ? await updateConferencia(editingConferencia.id, payload, anio)
+        : await addConferencia(payload, anio);
+      if (!result.success) {
+        notify(result.error || t("toast.error"), "error");
+        return;
       }
       notify(t("toast.success"), "success");
       handleClose();
-      onUpdate(filterDia || undefined);
     } catch (error) {
       console.error("Error:", error);
       notify(t("toast.error"), "error");
@@ -302,9 +297,12 @@ export function GestionConferencias({
     if (!confirm(tDelete("message"))) return;
 
     try {
-      await deleteConferencia(id);
-      notify(t("toast.deleteSuccess"), "success");
-      onUpdate(filterDia || undefined);
+      const result = await deleteConferencia(id, anio);
+      if (result.success) {
+        notify(t("toast.deleteSuccess"), "success");
+      } else {
+        notify(t("toast.deleteError"), "error");
+      }
     } catch (error) {
       console.error("Error:", error);
       notify(t("toast.deleteError"), "error");
@@ -380,14 +378,15 @@ export function GestionConferencias({
             <option value="">{t("filters.allDias")}</option>
             {filteredDias.map((d: any) => (
               <option key={d.id} value={d.id}>
-                {new Date(d.date).toLocaleDateString("es-ES")}{" "}
+                {new Date(d.date).toLocaleDateString("es-ES", { timeZone: "UTC" })}{" "}
                 {d.name && `- ${d.name}`}
               </option>
             ))}
           </select>
           <button
             onClick={() => handleOpen()}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 via-sky-500 to-cyan-400 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition"
+            disabled={dias.length === 0}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 via-sky-500 to-cyan-400 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition disabled:opacity-50"
           >
             <svg
               className="h-5 w-5"
@@ -411,7 +410,7 @@ export function GestionConferencias({
       <div className="space-y-4">
         {conferenciasFiltradas.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/20 p-12 text-center">
-            <p className="text-slate-400">{t("table.noData")}</p>
+            <p className="text-slate-400">{t(dias.length ? "table.noData" : "table.addDayFirst")}</p>
           </div>
         ) : (
           conferenciasFiltradas.map((conf: any) => (
@@ -552,7 +551,7 @@ export function GestionConferencias({
                     {diasParaSelect.map((d: any) => (
                       <option key={d.id} value={d.id}>
                         {d.escenario_name} -{" "}
-                        {new Date(d.date).toLocaleDateString("es-ES")}{" "}
+                        {new Date(d.date).toLocaleDateString("es-ES", { timeZone: "UTC" })}{" "}
                         {d.name && `(${d.name})`}
                       </option>
                     ))}
