@@ -145,7 +145,8 @@ export default function MenuClient({
             <>
               <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Admin</p>
               <ul className="space-y-3">
-                <li>
+                {/* Este es el componente de dashboard de asistencia */}
+                {/* <li>
                   <Link onClick={handleNavigate} href="/dashboard/estadisticas-registros" className={getLinkClasses('/dashboard/estadisticas-registros')}>
                     <div className="flex items-center gap-3">
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/5 text-slate-200 ring-1 ring-white/10">
@@ -159,7 +160,7 @@ export default function MenuClient({
                       <path strokeLinecap="round" strokeLinejoin="round" d="m9 5 7 7-7 7" />
                     </svg>
                   </Link>
-                </li>
+                </li> */}
                 <li>
                   <Link onClick={handleNavigate} href="/dashboard/usuarios" className={getLinkClasses('/dashboard/usuarios')}>
                     <div className="flex items-center gap-3">
