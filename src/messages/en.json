@@ -224,6 +224,7 @@
     },
     "search": {
       "placeholder": "Search speaker, position or company",
+      "allEvents": "All events",
       "inView": "In view",
       "found": "{count} found"
     },

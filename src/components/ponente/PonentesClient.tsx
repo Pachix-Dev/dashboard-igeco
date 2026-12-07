@@ -16,6 +16,7 @@ export function PonentesClient({ initialPonentes }: PonentesClientProps) {
   const { notify } = useToaster()
   const [ponentes, setPonentes] = useState<Ponentes[]>(initialPonentes)
   const [viewStatus, setViewStatus] = useState<'1' | '0'>('1')
+  const [eventFilter, setEventFilter] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export function PonentesClient({ initialPonentes }: PonentesClientProps) {
     setViewStatus('1')
   }, [initialPonentes])
 
-  const loadPonentes = async (status: '1' | '0') => {
+  const handleViewChange = async (status: '1' | '0') => {
     setIsLoading(true)
     try {
       const response = await fetch(`/api/ponentes?status=${status}`)
@@ -34,17 +35,13 @@ export function PonentesClient({ initialPonentes }: PonentesClientProps) {
       }
 
       setPonentes(Array.isArray(data.ponentes) ? data.ponentes : [])
+      setViewStatus(status)
     } catch (error) {
       console.error('Error loading speakers:', error)
       notify(t('toast.loadError'), 'error')
     } finally {
       setIsLoading(false)
     }
-  }
-
-  const handleViewChange = async (status: '1' | '0') => {
-    setViewStatus(status)
-    await loadPonentes(status)
   }
 
   const handlePonenteAdded = (newPonente: Ponentes) => {
@@ -130,7 +127,11 @@ export function PonentesClient({ initialPonentes }: PonentesClientProps) {
     }
   }
 
-  const totalSpeakers = ponentes.length
+  const speakersByEvent = ponentes.filter(({ feria }) => {
+    if (eventFilter === 'unassigned') return !feria
+    return !eventFilter || feria === eventFilter
+  })
+  const totalSpeakers = speakersByEvent.length
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-slate-50">
@@ -156,6 +157,7 @@ export function PonentesClient({ initialPonentes }: PonentesClientProps) {
               <button
                 type="button"
                 onClick={() => handleViewChange("1")}
+                disabled={isLoading}
                 className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${viewStatus === "1" ? "bg-white text-slate-950" : "text-slate-300 hover:bg-white/5"}`}
               >
                 {t("view.active")}
@@ -163,6 +165,7 @@ export function PonentesClient({ initialPonentes }: PonentesClientProps) {
               <button
                 type="button"
                 onClick={() => handleViewChange("0")}
+                disabled={isLoading}
                 className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${viewStatus === "0" ? "bg-white text-slate-950" : "text-slate-300 hover:bg-white/5"}`}
               >
                 {t("view.inactive")}
@@ -215,7 +218,9 @@ export function PonentesClient({ initialPonentes }: PonentesClientProps) {
           ) : (
             <ListPonentes
               key={viewStatus}
-              ponente={ponentes}
+              ponente={speakersByEvent}
+              eventFilter={eventFilter}
+              onEventFilterChange={setEventFilter}
               onPonenteUpdated={handlePonenteUpdated}
               onToggleStatus={handleToggleStatus}
             />

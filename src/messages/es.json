@@ -762,6 +762,7 @@
     },
     "search": {
       "placeholder": "Buscar ponente, cargo o empresa",
+      "allEvents": "Todos los eventos",
       "inView": "En vista",
       "found": "{count} encontrados"
     },

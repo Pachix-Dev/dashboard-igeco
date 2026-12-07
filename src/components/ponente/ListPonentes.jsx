@@ -1,52 +1,30 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { FERIA_OPTIONS } from '@/types/programa'
 
 import { QrPrinterPonente } from './QrPrinterPonentes'
 import { EditPonentes } from './EditPonentes'
 import Image from 'next/image'
 
-export function ListPonentes({ ponente, onPonenteUpdated, onToggleStatus }) {
+export function ListPonentes({ ponente, eventFilter, onEventFilterChange, onPonenteUpdated, onToggleStatus }) {
   const t = useTranslations('SpeakersPage')
 
   const [searchTerm, setSearchTerm] = useState('')
-  const [filteredPonentes, setFilteredPonentes] = useState(ponente)
-  const [currentPage, setCurrentPage] = useState(1)
+  const [page, setPage] = useState(1)
   const itemsPerPage = 6
+  const searchQuery = searchTerm.trim().toLowerCase()
 
-  const searchResults = useCallback(
-    (query) => {
-      setSearchTerm(query)
-
-      if (query.trim() === '') {
-        setFilteredPonentes(ponente)
-        setCurrentPage(1)
-        return
-      }
-
-      const lowerQuery = query.toLowerCase()
-      const results = ponente.filter(
-        (item) =>
-          item.speaker_name?.toLowerCase().includes(lowerQuery) ||
-          item.position?.toLowerCase().includes(lowerQuery) ||
-          item.company?.toLowerCase().includes(lowerQuery)
-      )
-
-      setFilteredPonentes(results)
-      setCurrentPage(1)
-    },
-    [ponente]
+  const filteredPonentes = ponente.filter(
+    (item) =>
+      !searchQuery ||
+      item.speaker_name?.toLowerCase().includes(searchQuery) ||
+      item.position?.toLowerCase().includes(searchQuery) ||
+      item.company?.toLowerCase().includes(searchQuery)
   )
-
-  useEffect(() => {
-    searchResults(searchTerm)
-  }, [ponente, searchTerm, searchResults])
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredPonentes.length / itemsPerPage)
-  )
+  const totalPages = Math.max(1, Math.ceil(filteredPonentes.length / itemsPerPage))
+  const currentPage = Math.min(page, totalPages)
   const currentPonentes = filteredPonentes.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
@@ -64,13 +42,32 @@ export function ListPonentes({ ponente, onPonenteUpdated, onToggleStatus }) {
         </div>
 
         <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
+          <select
+            aria-label={t('form.feria')}
+            value={eventFilter}
+            onChange={(event) => {
+              onEventFilterChange(event.target.value)
+              setPage(1)
+            }}
+            className='w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-sm text-white transition focus:border-blue-400/60 focus:outline-none sm:w-auto'
+          >
+            <option value=''>{t('search.allEvents')}</option>
+            {FERIA_OPTIONS.map((feria) => (
+              <option key={feria} value={feria}>{feria}</option>
+            ))}
+            <option value='unassigned'>{t('form.feriaUnassigned')}</option>
+          </select>
+
           <div className='relative w-full sm:w-72'>
             <input
               type='text'
               id='Search'
               placeholder={t('search.placeholder')}
               value={searchTerm}
-              onChange={(e) => searchResults(e.target.value)}
+              onChange={(event) => {
+                setSearchTerm(event.target.value)
+                setPage(1)
+              }}
               className='w-full rounded-xl border border-white/10 bg-slate-900/70 py-2.5 pl-10 pr-3 text-sm text-white placeholder-slate-500 shadow-inner shadow-blue-500/10 transition focus:border-blue-400/60 focus:outline-none'
             />
             <span className='pointer-events-none absolute inset-y-0 left-0 grid w-10 place-content-center text-slate-500'>
@@ -101,9 +98,8 @@ export function ListPonentes({ ponente, onPonenteUpdated, onToggleStatus }) {
                 <th className='px-6 py-3'>{t('table.speaker')}</th>
                 <th className='px-6 py-3'>{t('table.position')}</th>
                 <th className='px-6 py-3'>{t('table.company')}</th>
-
-                <th className='px-6 py-3'>{t('table.prints')}</th>
-
+                <th className='px-6 py-3'>{t('form.feria')}</th>
+                {/* <th className='px-6 py-3'>{t('table.prints')}</th> */}
                 <th className='px-6 py-3 text-right'>{t('table.actions')}</th>
               </tr>
             </thead>
@@ -111,7 +107,7 @@ export function ListPonentes({ ponente, onPonenteUpdated, onToggleStatus }) {
               {currentPonentes.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className='px-6 py-8 text-center text-sm text-slate-400'
                   >
                     {t('empty')}
@@ -173,12 +169,16 @@ export function ListPonentes({ ponente, onPonenteUpdated, onToggleStatus }) {
                     </td>
 
                     <td className='px-6 py-4 text-sm text-slate-200'>
-                      {item.impresiones ?? 0}
+                      {item.feria || t('form.feriaUnassigned')}
                     </td>
 
+                    {/* <td className='px-6 py-4 text-sm text-slate-200'>
+                      {item.impresiones ?? 0}
+                    </td> */}
+
                     <td className='px-6 py-4'>
-                      <div className='flex flex-wrap justify-end gap-2'>
-                        <QrPrinterPonente ponente={item} />
+                      <div className='grid sm:grid-cols-2 gap-2 sm:flex sm:justify-end'>
+                        {/* <QrPrinterPonente ponente={item} /> */}
                         <EditPonentes
                           ponente={item}
                           onPonenteUpdated={onPonenteUpdated}
@@ -205,16 +205,14 @@ export function ListPonentes({ ponente, onPonenteUpdated, onToggleStatus }) {
           </div>
           <div className='flex items-center gap-2'>
             <button
-              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+              onClick={() => setPage(currentPage - 1)}
               disabled={currentPage === 1}
               className='rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40'
             >
               {t('pagination.prev')}
             </button>
             <button
-              onClick={() =>
-                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-              }
+              onClick={() => setPage(currentPage + 1)}
               disabled={currentPage === totalPages}
               className='rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40'
             >

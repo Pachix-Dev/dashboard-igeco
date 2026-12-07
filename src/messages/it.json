@@ -760,6 +760,7 @@
     },
     "search": {
       "placeholder": "Cerca relatore, email o azienda",
+      "allEvents": "Tutti gli eventi",
       "inView": "In vista",
       "found": "{count} trovati"
     },
