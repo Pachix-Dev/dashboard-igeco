@@ -5,8 +5,8 @@ import { cookies } from 'next/headers';
 import { jwtVerify } from 'jose';
 import { revalidatePath } from 'next/cache';
 import type { RowDataPacket } from 'mysql2/promise';
-import { DIRECTORY_FIELDS, DIRECTORY_LINK_FIELDS, DIRECTORY_PROFILE_COLUMNS, validateDirectoryField, type DirectoryField, type DirectoryLinks } from '@/lib/directory-profile';
-import { directoryLinkChanges, saveDirectoryFields, withDirectoryTransaction, type DirectoryChange } from '@/lib/directory-profile-store';
+import { DIRECTORY_FIELDS, DIRECTORY_PROFILE_COLUMNS, validateDirectoryField, type DirectoryField } from '@/lib/directory-profile';
+import { saveDirectoryFields, withDirectoryTransaction, type DirectoryChange } from '@/lib/directory-profile-store';
 import { normalizeSquareMeters } from '@/lib/stand-space';
 
 interface JWTPayload {
@@ -56,25 +56,13 @@ export async function updateProfile(formData: FormData) {
     if (!userId) return { success: false, error: 'No access token' };
 
     const name = formData.get('name') as string;
-    const company = formData.get('company') as string;
     const event = formData.get('event') as string;
-    const stand = formData.get('stand') as string;
     const square_meters = normalizeSquareMeters(formData.get('square_meters'));
-    const description = formData.get('description') as string;
-    const description_en = formData.get('description_en') as string;
     const address = formData.get('address') as string;
     let photo = formData.get('photo') as string;
     const phone = formData.get('phone') as string;
-    const x = formData.get('x') as string;
-    const tiktok = formData.get('tiktok') as string;
-    const links: Partial<DirectoryLinks> = {};
-    for (const field of DIRECTORY_LINK_FIELDS) {
-      if (formData.has(field)) links[field] = formData.get(field) as string | null;
-    }
-    const linkChanges = directoryLinkChanges(links);
-
-    if (!name || !company || !event) {
-      return { success: false, error: 'name, company y event son requeridos' };
+    if (!name || !event) {
+      return { success: false, error: 'El nombre y el evento son requeridos' };
     }
 
     // Limpiar ruta: si viene "/logos/nombre.ext" o "/api/logos/nombre.ext", guardar solo "nombre.ext"
@@ -82,13 +70,10 @@ export async function updateProfile(formData: FormData) {
       photo = photo.replace(/^(\/logos\/|\/api\/logos\/)/, '');
     }
 
-    await withDirectoryTransaction(async connection => {
-      await connection.query(
-        'UPDATE users SET name = ?, company = ?, event = ?, stand = ?, square_meters = ?, description = ?, description_en = ?, address = ?, photo = ?, phone = ?, x = ?, tiktok = ? WHERE id = ?',
-        [name, company, event, stand || null, square_meters, description || null, description_en || null, address || null, photo || null, phone || null, x || null, tiktok || null, userId]
-      );
-      await saveDirectoryFields(connection, userId, linkChanges);
-    });
+    await db.query(
+      'UPDATE users SET name = ?, event = ?, square_meters = ?, address = ?, photo = ?, phone = ? WHERE id = ?',
+      [name, event, square_meters, address || null, photo || null, phone || null, userId]
+    );
 
     revalidatePath('/[locale]/dashboard/profile', 'page');
     return { success: true };
