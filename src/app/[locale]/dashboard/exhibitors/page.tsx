@@ -14,9 +14,11 @@ export default async function Exhibitors() {
 
   const stats = await getExhibitorStats(session.id);
   
-  if (session.role === "exhibitor" || session.role === "exhibitorplus") {
-    return <ExhibitorRegistrationClosed stats={stats} />;
-  }
+  //Habilitar la siguiente línea si quieres que los usuarios con rol "exhibitor" o "exhibitorplus" vean un mensaje de registro cerrado
+  
+  // if (session.role === "exhibitor" || session.role === "exhibitorplus") {
+  //   return <ExhibitorRegistrationClosed stats={stats} />;
+  // }
 
   const exhibitors = await getExhibitors(session.id, session.role);
 
