@@ -727,6 +727,8 @@
     "form": {
       "name": "Nome",
       "namePlaceholder": "Es: Jane Doe",
+      "feria": "Evento",
+      "feriaUnassigned": "Non assegnato",
       "position": "Ruolo",
       "positionPlaceholder": "Es: CTO",
       "positionEs": "Ruolo / Posizione (Spagnolo)",

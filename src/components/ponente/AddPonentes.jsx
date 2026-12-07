@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { useToaster } from '@/context/ToasterContext'
+import { FERIA_OPTIONS } from '@/types/programa'
 import Image from 'next/image'
 
 export function AddPonentes({ onPonenteAdded }) {
@@ -28,8 +29,9 @@ export function AddPonentes({ onPonenteAdded }) {
   const {
     register,
     handleSubmit,
+    resetField,
     formState: { errors },
-  } = useForm()
+  } = useForm({ defaultValues: { feria: '' } })
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -48,6 +50,7 @@ export function AddPonentes({ onPonenteAdded }) {
           position_eng: data.position_eng,
           company: data.company,
           company_eng: data.company_eng,
+          feria: data.feria || null,
           bio_esp: data.bio_esp,
           bio_eng: data.bio_eng,
           photo: '',
@@ -115,6 +118,7 @@ export function AddPonentes({ onPonenteAdded }) {
       }
 
       notify(t('toast.success'), 'success')
+      resetField('feria')
       handleClose()
 
       setFormData({
@@ -187,6 +191,21 @@ export function AddPonentes({ onPonenteAdded }) {
                     </p>
                   )}
                 </div>
+
+                <label className='block space-y-2'>
+                  <span className='block text-sm font-semibold text-slate-200'>
+                    {t('form.feria')}
+                  </span>
+                  <select
+                    {...register('feria')}
+                    className='w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white transition focus:border-fuchsia-400/60 focus:outline-none'
+                  >
+                    <option value=''>{t('form.feriaUnassigned')}</option>
+                    {FERIA_OPTIONS.map((feria) => (
+                      <option key={feria} value={feria}>{feria}</option>
+                    ))}
+                  </select>
+                </label>
 
                 <div className='space-y-2'>
                   <label className='text-sm font-semibold text-slate-200'>

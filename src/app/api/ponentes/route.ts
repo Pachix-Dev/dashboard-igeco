@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import db from '@/lib/db';
 import { sanitizeString, sanitizeHTML } from '@/lib/validation';
 import { RowDataPacket } from 'mysql2';
+import { esFeria, type FeriaName } from '@/types/programa';
 
 interface PonenteData {
   name: string;
@@ -10,6 +11,7 @@ interface PonenteData {
   position_eng: string;
   company: string;
   company_eng: string;
+  feria?: FeriaName | null;
   bio_esp?: string;
   bio_eng?: string;
   photo?: string;
@@ -22,7 +24,7 @@ export async function GET(req: Request) {
     const hasStatusFilter = status === '0' || status === '1';
     const params: Array<string | number> = [];
     let query =
-      'SELECT id, uuid, name AS speaker_name, COALESCE(position_esp, position) AS position, position_esp, position_eng, company, company_eng, photo, bio_esp, bio_eng, impresiones, estatus FROM ponentes';
+      'SELECT id, uuid, name AS speaker_name, COALESCE(position_esp, position) AS position, position_esp, position_eng, company, company_eng, photo, bio_esp, bio_eng, impresiones, estatus, feria FROM ponentes';
 
     if (hasStatusFilter) {
       query += ' WHERE estatus = ?';
@@ -50,7 +52,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const { name, position_esp, position_eng, company, company_eng, bio_esp, bio_eng, photo } = await req.json() as PonenteData;
+    const { name, position_esp, position_eng, company, company_eng, bio_esp, bio_eng, photo, feria } = await req.json() as PonenteData;
 
     // Validar campos requeridos
     if (!name || !position_esp || !position_eng || !company || !company_eng) {
@@ -58,6 +60,10 @@ export async function POST(req: Request) {
         { message: 'Los campos nombre, cargo en español, cargo en inglés, empresa en español y empresa en inglés son requeridos' },
         { status: 400 }
       );
+    }
+
+    if (feria != null && !esFeria(feria)) {
+      return NextResponse.json({ message: 'Selecciona una feria válida' }, { status: 400 });
     }
 
     // Sanitizar inputs
@@ -80,12 +86,12 @@ export async function POST(req: Request) {
     const uuid = uuidv4(); // Generar UUID único
 
     const [result]: any = await db.query(
-      'INSERT INTO ponentes (name, position, position_esp, position_eng, company, company_eng, bio_esp, bio_eng, photo, uuid, estatus) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)',
-      [sanitizedName, sanitizedPositionEsp, sanitizedPositionEsp, sanitizedPositionEng, sanitizedCompany, sanitizedCompanyEng, sanitizedBioEsp, sanitizedBioEng, photo, uuid]
+      'INSERT INTO ponentes (name, position, position_esp, position_eng, company, company_eng, bio_esp, bio_eng, photo, uuid, estatus, feria) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)',
+      [sanitizedName, sanitizedPositionEsp, sanitizedPositionEsp, sanitizedPositionEng, sanitizedCompany, sanitizedCompanyEng, sanitizedBioEsp, sanitizedBioEng, photo, uuid, feria ?? null]
     );
          
     return NextResponse.json(
-      { message: 'Ponente creado exitosamente', uuid, id: result.insertId, estatus: 1 },
+      { message: 'Ponente creado exitosamente', uuid, id: result.insertId, estatus: 1, feria: feria ?? null },
       { status: 201 }
     );
   } catch (err: any) {

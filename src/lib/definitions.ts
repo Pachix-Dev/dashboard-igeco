@@ -1,3 +1,5 @@
+import type { FeriaName } from '@/types/programa';
+
 export type User= {
     id: number;
     name: string;
@@ -38,6 +40,7 @@ export type Ponentes = {
     position_eng?: string;
     company?: string;
     company_eng?: string;
+    feria?: FeriaName | null;
     email?: string;
     bio_esp?: string;
     bio_eng?: string;

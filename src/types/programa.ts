@@ -5,6 +5,10 @@
 export const FERIA_OPTIONS = ['ECOMONDO MEXICO', 'RE+ MEXICO', 'SMART TECHNOLOGY EXPO'] as const
 export type FeriaName = (typeof FERIA_OPTIONS)[number]
 
+export function esFeria(value: unknown): value is FeriaName {
+  return FERIA_OPTIONS.some((feria) => feria === value)
+}
+
 export interface Escenario {
   id: number
   name: string

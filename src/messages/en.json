@@ -191,6 +191,8 @@
     "form": {
       "name": "Name",
       "namePlaceholder": "e.g. Jane Doe",
+      "feria": "Event",
+      "feriaUnassigned": "Unassigned",
       "position": "Position",
       "positionPlaceholder": "e.g. CTO",
       "positionEs": "Position / Role (Spanish)",

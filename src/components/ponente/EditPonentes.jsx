@@ -1,12 +1,15 @@
 'use client'
 
 import { useToaster } from '@/context/ToasterContext'
+import { FERIA_OPTIONS } from '@/types/programa'
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { createPortal } from 'react-dom'
 
 export function EditPonentes({ ponente, onPonenteUpdated }) {
+  const t = useTranslations('SpeakersPage')
   const { notify } = useToaster()
   const [isOpen, setIsOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -25,10 +28,14 @@ export function EditPonentes({ ponente, onPonenteUpdated }) {
   const {
     register,
     handleSubmit,
+    resetField,
     formState: { errors },
-  } = useForm()
+  } = useForm({ defaultValues: { feria: ponente.feria ?? '' } })
 
-  const handleOpen = () => setIsOpen(true)
+  const handleOpen = () => {
+    resetField('feria', { defaultValue: ponente.feria ?? '' })
+    setIsOpen(true)
+  }
   const handleClose = () => setIsOpen(false)
 
   const handleChange = (e) => {
@@ -70,10 +77,11 @@ export function EditPonentes({ ponente, onPonenteUpdated }) {
       }
     }
 
+    const feria = data.feria || null
     const response = await fetch(`/api/ponentes/${ponente.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...data, photo: imagePath }),
+      body: JSON.stringify({ ...data, photo: imagePath, feria }),
     })
 
     if (response.ok) {
@@ -85,6 +93,7 @@ export function EditPonentes({ ponente, onPonenteUpdated }) {
         position_eng: data.position_eng,
         company: data.company,
         company_eng: data.company_eng,
+        feria,
         bio_esp: data.bio_esp,
         bio_eng: data.bio_eng,
         photo: imagePath,
@@ -192,6 +201,21 @@ export function EditPonentes({ ponente, onPonenteUpdated }) {
                           </p>
                         )}
                       </div>
+
+                      <label className='block'>
+                        <span className='mb-2 block text-sm font-semibold text-slate-300'>
+                          {t('form.feria')}
+                        </span>
+                        <select
+                          {...register('feria')}
+                          className='w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-white transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500'
+                        >
+                          <option value=''>{t('form.feriaUnassigned')}</option>
+                          {FERIA_OPTIONS.map((feria) => (
+                            <option key={feria} value={feria}>{feria}</option>
+                          ))}
+                        </select>
+                      </label>
 
                       {/* Cargo */}
                       <div>
