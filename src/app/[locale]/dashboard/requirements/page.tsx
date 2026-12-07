@@ -1,5 +1,5 @@
 import { getDashboardSession } from '@/lib/actions/exhibitors';
-import { redirect } from 'next/navigation';
+import { redirect } from '@/i18n/routing';
 import { RequirementsModule } from '@/components/requirements/RequirementsModule';
 import { resolveDocumentPenaltyState } from '@/lib/document-compliance';
 
@@ -9,11 +9,11 @@ export default async function RequirementsPage() {
   const session = await getDashboardSession();
 
   if (!session) {
-    redirect('/');
+    return redirect('/');
   }
 
-  if (session.status !== 1) {
-    redirect('/dashboard');
+  if (session.status !== 1 || !['admin', 'exhibitor', 'exhibitorplus'].includes(session.role)) {
+    return redirect('/dashboard');
   }
 
   const penaltyState = resolveDocumentPenaltyState({
@@ -23,13 +23,8 @@ export default async function RequirementsPage() {
     lockedByAdmin: session.document_penalty_locked_by_admin === 1
   });
 
-  if (penaltyState.shouldShowPayment) {
-    redirect('/dashboard/reactivation-payment');
-  }
-
-
-  if (!['admin', 'exhibitor', 'exhibitorplus'].includes(session.role)) {
-    redirect('/dashboard');
+  if (session.role !== 'admin' && penaltyState.shouldShowPayment) {
+    return redirect('/dashboard/reactivation-payment');
   }
 
   return (

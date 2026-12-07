@@ -1,9 +1,12 @@
 import { getDashboardSession } from '@/lib/actions/exhibitors';
-import { redirect } from 'next/navigation';
-import { getDocumentComplianceSnapshot } from '@/lib/document-compliance';
+import { redirect } from '@/i18n/routing';
+import {
+  getDocumentComplianceSnapshot,
+  isDocumentPenaltyEnabled,
+  resolveDocumentPenaltyState
+} from '@/lib/document-compliance';
 import { getTranslations } from 'next-intl/server';
 import { AccountReactivationPayment } from '@/components/shared/AccountReactivationPayment';
-import { resolveDocumentPenaltyState } from '@/lib/document-compliance';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,15 +14,19 @@ export default async function ReactivationPaymentPage() {
   const session = await getDashboardSession();
 
   if (!session) {
-    redirect('/login');
+    return redirect('/login');
   }
 
   if (session.role !== 'exhibitor' && session.role !== 'exhibitorplus') {
-    redirect('/dashboard');
+    return redirect('/dashboard');
   }
 
   if (session.status !== 1) {
-    redirect('/dashboard');
+    return redirect('/dashboard');
+  }
+
+  if (!isDocumentPenaltyEnabled()) {
+    return redirect('/dashboard/requirements');
   }
 
   const penaltyState = resolveDocumentPenaltyState({
@@ -30,7 +37,7 @@ export default async function ReactivationPaymentPage() {
   });
 
   if (!penaltyState.shouldShowPayment) {
-    redirect('/dashboard');
+    return redirect('/dashboard');
   }
 
   const snapshot = await getDocumentComplianceSnapshot(session.id);

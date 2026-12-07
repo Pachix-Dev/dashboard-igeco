@@ -57,6 +57,8 @@ const shouldSkipComplianceByRole = (role: ComplianceUserRole) => {
   return role !== 'exhibitor' && role !== 'exhibitorplus';
 };
 
+export const isDocumentPenaltyEnabled = () => process.env.DOCUMENT_PENALTY_ENABLED === 'true';
+
 export const resolveDocumentPenaltyState = (
   state: Pick<
     DocumentPenaltyState,
@@ -64,7 +66,8 @@ export const resolveDocumentPenaltyState = (
   >
 ): DocumentPenaltyState => {
   const shouldShowPayment =
-    state.lockedByAdmin || (state.required && !state.paid && !state.waived);
+    isDocumentPenaltyEnabled() &&
+    (state.lockedByAdmin || (state.required && !state.paid && !state.waived));
 
   return {
     ...state,
