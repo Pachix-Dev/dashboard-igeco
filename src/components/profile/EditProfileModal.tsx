@@ -6,10 +6,11 @@ import { updateProfile } from '@/lib/actions/profile';
 import { useToaster } from '@/context/ToasterContext';
 import { v4 as uuidv4 } from 'uuid';
 import Image from 'next/image';
-import { createPortal } from 'react-dom';
+import ProfileFormModal from './ProfileFormModal';
 import { useTranslations } from 'next-intl';
 import { EVENT_OPTIONS } from '@/lib/events';
 import { STAND_SQUARE_METERS_OPTIONS } from '@/lib/stand-space';
+import { DIRECTORY_LINK_FIELDS } from '@/lib/directory-profile';
 
 export default function EditProfileModal({ profile, onClose }: { profile: any; onClose: () => void }) {
   const { notify } = useToaster();
@@ -101,15 +102,13 @@ export default function EditProfileModal({ profile, onClose }: { profile: any; o
     fd.append('description', values.description);
     fd.append('description_en', values.description_en);
     fd.append('address', values.address);
-    fd.append('webpage', values.webpage);
     fd.append('phone', values.phone);
-    fd.append('facebook', values.facebook);
-    fd.append('instagram', values.instagram);
-    fd.append('linkedin', values.linkedin);
     fd.append('x', values.x);
-    fd.append('youtube', values.youtube);
     fd.append('tiktok', values.tiktok);
     fd.append('photo', photoValue);
+    for (const field of DIRECTORY_LINK_FIELDS) {
+      if (values[field] !== (profile[field] || '')) fd.append(field, values[field]);
+    }
 
     startTransition(async () => {
       const result = await updateProfile(fd);
@@ -123,23 +122,13 @@ export default function EditProfileModal({ profile, onClose }: { profile: any; o
   }
 
   return (
-    <>
-    {typeof document !== 'undefined' &&
-        createPortal(
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-                {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-slate-700">
-                <h2 className="text-2xl font-bold text-white">{t('title')}</h2>
-                <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                    </svg>
-                </button>
-                </div>
-
-                {/* Form */}
-                <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
+    <ProfileFormModal
+      title={t('title')}
+      submitLabel={t('save')}
+      isSubmitting={isPending}
+      onSubmit={handleSubmit(onSubmit)}
+      onClose={onClose}
+    >
                 {/* Avatar Preview */}
                 <div className="flex flex-col items-center gap-4">
                     <div className='space-y-3'>
@@ -425,38 +414,6 @@ export default function EditProfileModal({ profile, onClose }: { profile: any; o
                     </div>
                 </div>
 
-                {/* Actions */}
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-700">
-                    <button
-                    type="button"
-                    onClick={onClose}
-                    disabled={isPending}
-                    className="px-4 py-2 rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition-colors disabled:opacity-50"
-                    >
-                    {t('cancel')}
-                    </button>
-                    <button
-                    type="submit"
-                    disabled={isPending}
-                    className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition-colors disabled:opacity-50 flex items-center gap-2"
-                    >
-                    {isPending ? (
-                        <>
-                        <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        {t('saving')}
-                        </>
-                    ) : (
-                        t('save')
-                    )}
-                    </button>
-                </div>
-                </form>
-            </div>
-        </div>
-        , document.body)}
-    </>
+    </ProfileFormModal>
   );
 }

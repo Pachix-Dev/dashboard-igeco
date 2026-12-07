@@ -8,6 +8,8 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import db from "@/lib/db";
 import { EmailTemplate } from "@/components/email-template";
 import { normalizeSquareMeters } from "@/lib/stand-space";
+import { DIRECTORY_LINK_FIELDS, type DirectoryLinks } from "@/lib/directory-profile";
+import { directoryLinkChanges, readDirectoryLinks, saveDirectoryFields, withDirectoryTransaction } from "@/lib/directory-profile-store";
 import { scanLeadsSummaryColumns } from "@/lib/scanleads-payments";
 import { getSession } from "@/lib/actions/exhibitors";
 import {
@@ -16,7 +18,7 @@ import {
   validateStrongPassword,
 } from "@/lib/validation";
 
-export type DashboardUser = {
+export type DashboardUser = DirectoryLinks & {
   id: number;
   name: string;
   email: string;
@@ -139,7 +141,15 @@ const localeDashboardPath = (locale: Locale) =>
 const badgeSummaryColumns = `
   (SELECT COUNT(*) FROM exhibitors WHERE user_id = users.id) AS registered_exhibitors`;
 
+const dashboardUserSelect = `
+  SELECT users.id, name, email, role, maxexhibitors, event, company, stand, square_meters, photo,
+         status, show_directory, document_penalty_paid, document_penalty_waived, document_penalty_locked_by_admin,
+         ${DIRECTORY_LINK_FIELDS.map(field => `directory.${field}`).join(', ')},
+         ${badgeSummaryColumns}, ${scanLeadsSummaryColumns}
+  FROM users LEFT JOIN exhibitor_directory_profiles directory ON directory.user_id = users.id`;
+
 const mapRowToDashboardUser = (row: RowDataPacket): DashboardUser => ({
+  ...readDirectoryLinks(row),
   id: Number(row.id),
   name: String(row.name ?? ""),
   email: String(row.email ?? ""),
@@ -219,7 +229,7 @@ export async function getDashboardUsers(): Promise<DashboardUser[]> {
   try {
     if ((await getSession())?.role !== 'admin') return [];
     const [rows] = await db.query<RowDataPacket[]>(
-      `SELECT id, name, email, role, maxexhibitors, event, company, stand, square_meters, description, description_en, address, photo, webpage, phone, facebook, instagram, linkedin, x, youtube, tiktok, status, show_directory, document_penalty_paid, document_penalty_waived, document_penalty_locked_by_admin, ${badgeSummaryColumns}, ${scanLeadsSummaryColumns} FROM users WHERE role != 'admin' ORDER BY id DESC`
+      `${dashboardUserSelect} WHERE role != 'admin' ORDER BY users.id DESC`
     );
 
     return rows.map(mapRowToDashboardUser);
@@ -246,13 +256,8 @@ export async function createUserAction(
     description_en,
     address,
     photo,
-    webpage,
     phone,
-    facebook,
-    instagram,
-    linkedin,
     x,
-    youtube,
     tiktok,
     locale,
   } = input;
@@ -320,57 +325,38 @@ export async function createUserAction(
     const sanitizedDescription = description ? sanitizeString(description, 1000) : null;
     const sanitizedDescriptionEn = description_en ? sanitizeString(description_en, 1000) : null;
     const sanitizedAddress = address ? sanitizeString(address, 200) : null;
-    const sanitizedWebpage = webpage ? sanitizeString(webpage, 200) : null;
     const sanitizedPhone = phone ? sanitizeString(phone, 50) : null;
-    const sanitizedFacebook = facebook ? sanitizeString(facebook, 200) : null;
-    const sanitizedInstagram = instagram ? sanitizeString(instagram, 200) : null;
-    const sanitizedLinkedin = linkedin ? sanitizeString(linkedin, 200) : null;
     const sanitizedX = x ? sanitizeString(x, 200) : null;
-    const sanitizedYoutube = youtube ? sanitizeString(youtube, 200) : null;
     const sanitizedTiktok = tiktok ? sanitizeString(tiktok, 200) : null;
+    const linkChanges = directoryLinkChanges(input).filter(([, value]) => value !== '');
 
-    const [result] = await db.query<ResultSetHeader>(
-      `INSERT INTO users (
-        name, email, password, role, maxexhibitors, event, company, stand, square_meters,
-        status, show_directory, description, description_en, address, photo, webpage, 
-        phone, facebook, instagram, linkedin, x, youtube, tiktok
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        sanitizedName,
-        email,
-        hashedPassword,
-        input.role ?? "exhibitor",
-        normalizedMaxExhibitors,
-        event,
-        sanitizedCompany,
-        sanitizedStand,
-        normalizedSquareMeters,
-        1, // status
-        normalizedShowDirectory,
-        sanitizedDescription,
-        sanitizedDescriptionEn,
-        sanitizedAddress,
-        photo || null,
-        sanitizedWebpage,
-        sanitizedPhone,
-        sanitizedFacebook,
-        sanitizedInstagram,
-        sanitizedLinkedin,
-        sanitizedX,
-        sanitizedYoutube,
-        sanitizedTiktok,
-      ]
-    );
+    const userId = await withDirectoryTransaction(async connection => {
+      const [result] = await connection.query<ResultSetHeader>(
+        `INSERT INTO users (
+          name, email, password, role, maxexhibitors, event, company, stand, square_meters,
+          status, show_directory, description, description_en, address, photo, phone, x, tiktok
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          sanitizedName, email, hashedPassword, input.role ?? "exhibitor", normalizedMaxExhibitors,
+          event, sanitizedCompany, sanitizedStand, normalizedSquareMeters, 1, normalizedShowDirectory,
+          sanitizedDescription, sanitizedDescriptionEn, sanitizedAddress, photo || null,
+          sanitizedPhone, sanitizedX, sanitizedTiktok,
+        ]
+      );
+      await saveDirectoryFields(connection, result.insertId, linkChanges);
+      return result.insertId;
+    });
 
     const [createdRows] = await db.query<RowDataPacket[]>(
-      `SELECT id, name, email, role, maxexhibitors, event, company, stand, square_meters, status, show_directory, document_penalty_paid, document_penalty_waived, document_penalty_locked_by_admin, ${badgeSummaryColumns}, ${scanLeadsSummaryColumns} FROM users WHERE id = ?`,
-      [result.insertId]
+      `${dashboardUserSelect} WHERE users.id = ?`,
+      [userId]
     );
 
     const createdUser = createdRows.length
       ? mapRowToDashboardUser(createdRows[0])
       : {
-          id: Number(result.insertId),
+          ...readDirectoryLinks(Object.fromEntries(linkChanges)),
+          id: Number(userId),
           name: sanitizedName,
           email,
           role: input.role ?? "exhibitor",
@@ -441,13 +427,8 @@ export async function updateUserAction(
     description_en,
     address,
     photo,
-    webpage,
     phone,
-    facebook,
-    instagram,
-    linkedin,
     x,
-    youtube,
     tiktok,
     locale,
   } = input;
@@ -516,57 +497,37 @@ export async function updateUserAction(
     const sanitizedDescription = description ? sanitizeString(description, 1000) : null;
     const sanitizedDescriptionEn = description_en ? sanitizeString(description_en, 1000) : null;
     const sanitizedAddress = address ? sanitizeString(address, 200) : null;
-    const sanitizedWebpage = webpage ? sanitizeString(webpage, 200) : null;
     const sanitizedPhone = phone ? sanitizeString(phone, 50) : null;
-    const sanitizedFacebook = facebook ? sanitizeString(facebook, 200) : null;
-    const sanitizedInstagram = instagram ? sanitizeString(instagram, 200) : null;
-    const sanitizedLinkedin = linkedin ? sanitizeString(linkedin, 200) : null;
     const sanitizedX = x ? sanitizeString(x, 200) : null;
-    const sanitizedYoutube = youtube ? sanitizeString(youtube, 200) : null;
     const sanitizedTiktok = tiktok ? sanitizeString(tiktok, 200) : null;
+    const linkChanges = directoryLinkChanges(input);
 
-    await db.query(
-      `UPDATE users SET 
-        name = ?, email = ?, maxexhibitors = ?, event = ?, company = ?, stand = ?, square_meters = ?,
-        show_directory = ?, status = ?, document_penalty_waived = ?, document_penalty_locked_by_admin = ?, description = ?, description_en = ?, address = ?, photo = ?,
-        webpage = ?, phone = ?, facebook = ?, instagram = ?, linkedin = ?, x = ?, youtube = ?, tiktok = ?
-      WHERE id = ?`,
-      [
-        sanitizedName,
-        email,
-        normalizedMaxExhibitors,
-        event,
-        sanitizedCompany,
-        sanitizedStand,
-        normalizedSquareMeters,
-        normalizedShowDirectory,
-        normalizedStatus,
-        normalizedDocumentPenaltyWaived,
-        normalizedDocumentPenaltyLockedByAdmin,
-        sanitizedDescription,
-        sanitizedDescriptionEn,
-        sanitizedAddress,
-        photo || null,
-        sanitizedWebpage,
-        sanitizedPhone,
-        sanitizedFacebook,
-        sanitizedInstagram,
-        sanitizedLinkedin,
-        sanitizedX,
-        sanitizedYoutube,
-        sanitizedTiktok,
-        id,
-      ]
-    );
+    await withDirectoryTransaction(async connection => {
+      await connection.query(
+        `UPDATE users SET
+          name = ?, email = ?, maxexhibitors = ?, event = ?, company = ?, stand = ?, square_meters = ?,
+          show_directory = ?, status = ?, document_penalty_waived = ?, document_penalty_locked_by_admin = ?, description = ?, description_en = ?, address = ?, photo = ?,
+          phone = ?, x = ?, tiktok = ?
+        WHERE id = ?`,
+        [
+          sanitizedName, email, normalizedMaxExhibitors, event, sanitizedCompany, sanitizedStand,
+          normalizedSquareMeters, normalizedShowDirectory, normalizedStatus, normalizedDocumentPenaltyWaived,
+          normalizedDocumentPenaltyLockedByAdmin, sanitizedDescription, sanitizedDescriptionEn, sanitizedAddress,
+          photo || null, sanitizedPhone, sanitizedX, sanitizedTiktok, id,
+        ]
+      );
+      await saveDirectoryFields(connection, id, linkChanges);
+    });
 
     const [updatedRows] = await db.query<RowDataPacket[]>(
-      `SELECT id, name, email, role, maxexhibitors, event, company, stand, square_meters, status, show_directory, document_penalty_paid, document_penalty_waived, document_penalty_locked_by_admin, ${badgeSummaryColumns}, ${scanLeadsSummaryColumns} FROM users WHERE id = ?`,
+      `${dashboardUserSelect} WHERE users.id = ?`,
       [id]
     );
 
     const updatedUser = updatedRows.length
       ? mapRowToDashboardUser(updatedRows[0])
       : {
+          ...readDirectoryLinks(Object.fromEntries(linkChanges)),
           id,
           name: sanitizedName,
           email,

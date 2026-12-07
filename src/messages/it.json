@@ -331,6 +331,63 @@
     }
   },
   "ProfilePage": {
+    "directory": {
+      "title": "Scheda del catalogo",
+      "subtitle": "Completa i dati della tua azienda per il catalogo degli espositori.",
+      "selectOption": "Seleziona un’opzione",
+      "pendingOptions": "Opzioni da definire",
+      "descriptionLimit": "Massimo {max} caratteri",
+      "save": "Salva scheda",
+      "saved": "Scheda salvata correttamente.",
+      "saveError": "Impossibile salvare la scheda. Controlla i dati e riprova.",
+      "sections": {
+        "company": "Azienda e partecipazione",
+        "contact": "Contatto per il catalogo",
+        "address": "Indirizzo",
+        "products": "Descrizione e offerta commerciale",
+        "media": "Sito web, social e video"
+      },
+      "participation": {
+        "exhibitor": "Espositore",
+        "sponsor": "Sponsor",
+        "both": "Espositore e sponsor"
+      },
+      "errors": {
+        "required": "Questo campo è obbligatorio.",
+        "tooLong": "Inserisci al massimo {max} caratteri.",
+        "invalidOption": "Seleziona un’opzione valida.",
+        "invalidEmail": "Inserisci un indirizzo email valido.",
+        "invalidPhone": "Inserisci un numero di telefono valido con prefisso.",
+        "invalidUrl": "Inserisci un URL valido che inizi con http:// o https://."
+      },
+      "fields": {
+        "company": "Nome commerciale",
+        "stand": "Numero di stand",
+        "directory_sector": "Settore",
+        "directory_participation": "Tipo di partecipazione",
+        "directory_contact_name": "Nome completo del contatto",
+        "directory_contact_position": "Ruolo",
+        "directory_contact_phone": "Telefono con prefisso",
+        "directory_contact_email": "Email di contatto",
+        "directory_country": "Paese",
+        "directory_postal_code": "Codice postale",
+        "directory_state": "Stato / Provincia",
+        "directory_city": "Città / Comune",
+        "directory_neighborhood": "Quartiere / Zona",
+        "directory_street": "Via",
+        "directory_street_number": "Numero civico",
+        "directory_description_es": "Descrizione aziendale (spagnolo)",
+        "directory_description_en": "Descrizione aziendale (inglese)",
+        "directory_product_category": "Categoria di prodotto",
+        "directory_products_services": "Prodotti e servizi",
+        "webpage": "Sito web",
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "youtube": "YouTube",
+        "directory_video_url": "Link al video aziendale"
+      }
+    },
     "title": "Il Mio Profilo",
     "subtitle": "Ti piacerebbe apparire nella nostra directory espositori? Aggiorna il tuo profilo con le informazioni della tua azienda e dello stand.",
     "edit": "Modifica Profilo",

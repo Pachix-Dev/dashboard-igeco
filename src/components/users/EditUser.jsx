@@ -10,6 +10,7 @@ import { v4 as uuidv4 } from 'uuid'
 import Image from 'next/image'
 import { EVENT_OPTIONS } from '@/lib/events'
 import { STAND_SQUARE_METERS_OPTIONS } from '@/lib/stand-space'
+import { DIRECTORY_LINK_FIELDS } from '@/lib/directory-profile'
 
 export function EditUser({ user, onUserUpdated }) {
   const t = useTranslations('UsersPage')
@@ -123,6 +124,11 @@ export function EditUser({ user, onUserUpdated }) {
         }
       }
 
+      const linkChanges = {}
+      for (const field of DIRECTORY_LINK_FIELDS) {
+        if ((data[field] || '') !== (user[field] || '')) linkChanges[field] = data[field] || null
+      }
+
       const result = await updateUserAction({
         id: user.id,
         name: data.name,
@@ -140,14 +146,10 @@ export function EditUser({ user, onUserUpdated }) {
         description_en: data.description_en || null,
         address: data.address || null,
         photo: photoPath,
-        webpage: data.webpage || null,
         phone: data.phone || null,
-        facebook: data.facebook || null,
-        instagram: data.instagram || null,
-        linkedin: data.linkedin || null,
         x: data.x || null,
-        youtube: data.youtube || null,
         tiktok: data.tiktok || null,
+        ...linkChanges,
         locale,
       })
 

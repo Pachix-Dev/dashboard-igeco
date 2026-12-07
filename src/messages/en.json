@@ -520,6 +520,63 @@
     }
   },
   "ProfilePage": {
+    "directory": {
+      "title": "Directory listing",
+      "subtitle": "Complete the details for your company's listing in the exhibitor directory.",
+      "selectOption": "Select an option",
+      "pendingOptions": "Options pending",
+      "descriptionLimit": "Up to {max} characters",
+      "save": "Save listing",
+      "saved": "Directory listing saved.",
+      "saveError": "The listing could not be saved. Review the details and try again.",
+      "sections": {
+        "company": "Company and participation",
+        "contact": "Directory contact",
+        "address": "Address",
+        "products": "Company description and offerings",
+        "media": "Website, social media and video"
+      },
+      "participation": {
+        "exhibitor": "Exhibitor",
+        "sponsor": "Sponsor",
+        "both": "Exhibitor and sponsor"
+      },
+      "errors": {
+        "required": "This field is required.",
+        "tooLong": "Enter up to {max} characters.",
+        "invalidOption": "Select a valid option.",
+        "invalidEmail": "Enter a valid email address.",
+        "invalidPhone": "Enter a valid phone number with its area code.",
+        "invalidUrl": "Enter a valid URL beginning with http:// or https://."
+      },
+      "fields": {
+        "company": "Trade name",
+        "stand": "Stand number",
+        "directory_sector": "Sector",
+        "directory_participation": "Participation type",
+        "directory_contact_name": "Contact's full name",
+        "directory_contact_position": "Job title",
+        "directory_contact_phone": "Phone number with area code",
+        "directory_contact_email": "Contact email address",
+        "directory_country": "Country",
+        "directory_postal_code": "Postal code",
+        "directory_state": "State / Province",
+        "directory_city": "City / Municipality",
+        "directory_neighborhood": "Neighborhood / District",
+        "directory_street": "Street",
+        "directory_street_number": "Street number",
+        "directory_description_es": "Company description (Spanish)",
+        "directory_description_en": "Company description (English)",
+        "directory_product_category": "Product category",
+        "directory_products_services": "Products and services",
+        "webpage": "Website",
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "youtube": "YouTube",
+        "directory_video_url": "Company video link"
+      }
+    },
     "title": "My Profile",
     "subtitle": "Would you like to appear in our exhibitor directory? Update your profile with your company and stand information.",  
      "edit": "Edit Profile",

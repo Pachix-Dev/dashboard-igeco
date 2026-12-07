@@ -1,8 +1,10 @@
 import { getProfile } from '@/lib/actions/profile';
 import EditProfileButton from './EditProfileButton';
+import { DirectoryProfileButton } from './DirectoryProfileForm';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { formatSquareMeters } from '@/lib/stand-space';
+import { getDirectoryProfileValues } from '@/lib/directory-profile';
 
 export default async function ProfileInfo() {
   const profile = await getProfile();
@@ -92,8 +94,9 @@ export default async function ProfileInfo() {
               </div>
                             
               {/* Edit button */}
-              <div className="sm:mb-4">
+              <div className="flex flex-wrap items-center gap-2 sm:mb-4">
                 <EditProfileButton profile={profile} />
+                <DirectoryProfileButton profile={getDirectoryProfileValues(profile)} />
               </div>
             </div>
 
