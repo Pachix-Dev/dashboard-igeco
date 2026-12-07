@@ -7,6 +7,8 @@ import { useToaster } from '@/context/ToasterContext'
 import { updateDirectoryProfile } from '@/lib/actions/profile'
 import ProfileFormModal from './ProfileFormModal'
 import {
+  DIRECTORY_ADDRESS_FIELDS,
+  DIRECTORY_DESCRIPTION_FIELDS,
   DIRECTORY_FIELDS,
   DIRECTORY_FIELD_LENGTHS,
   DIRECTORY_PARTICIPATION,
@@ -20,14 +22,19 @@ import {
 const sections: readonly { name: string; fields: readonly DirectoryField[] }[] = [
   { name: 'company', fields: ['company', 'directory_sector', 'stand', 'directory_participation'] },
   { name: 'contact', fields: ['directory_contact_name', 'directory_contact_position', 'directory_contact_phone', 'directory_contact_email'] },
-  { name: 'address', fields: ['directory_country', 'directory_postal_code', 'directory_state', 'directory_city', 'directory_neighborhood', 'directory_street', 'directory_street_number'] },
-  { name: 'products', fields: ['directory_description_es', 'directory_description_en', 'directory_product_category', 'directory_products_services'] },
+  { name: 'address', fields: DIRECTORY_ADDRESS_FIELDS },
+  { name: 'products', fields: [...DIRECTORY_DESCRIPTION_FIELDS, 'directory_product_category', 'directory_products_services'] },
   { name: 'media', fields: ['webpage', 'instagram', 'facebook', 'linkedin', 'youtube', 'directory_video_url'] },
 ]
 
 const fieldClass = 'w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-base text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 disabled:opacity-60'
 
-export function DirectoryProfileButton({ profile }: { profile: DirectoryProfileValues }) {
+interface DirectoryProfileProps {
+  profile: DirectoryProfileValues
+  prefilledDescriptions: readonly DirectoryField[]
+}
+
+export function DirectoryProfileButton({ profile, prefilledDescriptions }: DirectoryProfileProps) {
   const t = useTranslations('ProfilePage.directory')
   const [open, setOpen] = useState(false)
 
@@ -39,12 +46,12 @@ export function DirectoryProfileButton({ profile }: { profile: DirectoryProfileV
         </svg>
         {t('title')}
       </button>
-      {open && <DirectoryProfileForm profile={profile} onClose={() => setOpen(false)} />}
+      {open && <DirectoryProfileForm profile={profile} prefilledDescriptions={prefilledDescriptions} onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-function DirectoryProfileForm({ profile, onClose }: { profile: DirectoryProfileValues; onClose: () => void }) {
+function DirectoryProfileForm({ profile, prefilledDescriptions, onClose }: DirectoryProfileProps & { onClose: () => void }) {
   const t = useTranslations('ProfilePage.directory')
   const { notify } = useToaster()
   const {
@@ -55,12 +62,15 @@ function DirectoryProfileForm({ profile, onClose }: { profile: DirectoryProfileV
     values: profile,
     resetOptions: { keepDirtyValues: true },
   })
-  const changedFields = DIRECTORY_FIELDS.filter(field => dirtyFields[field] && getDirectoryCatalog(field)?.length !== 0)
+  const changedFields = DIRECTORY_FIELDS.filter(field =>
+    (dirtyFields[field] || prefilledDescriptions.includes(field)) && getDirectoryCatalog(field)?.length !== 0,
+  )
 
   async function save(values: DirectoryProfileValues) {
     const data = new FormData()
     for (const field of changedFields) {
       data.set(field, values[field].trim())
+      if (!dirtyFields[field]) data.append('prefilledDescriptions', field)
     }
 
     try {
@@ -86,7 +96,7 @@ function DirectoryProfileForm({ profile, onClose }: { profile: DirectoryProfileV
     const id = `directory-${field}`
     const catalog = getDirectoryCatalog(field)
     const isParticipation = field === 'directory_participation'
-    const isDescription = field === 'directory_description_es' || field === 'directory_description_en'
+    const isDescription = DIRECTORY_DESCRIPTION_FIELDS.some(description => description === field)
     const inputMode = field === 'directory_contact_phone' ? 'tel'
       : field === 'directory_contact_email' ? 'email'
       : DIRECTORY_URL_FIELDS.includes(field) ? 'url' : undefined

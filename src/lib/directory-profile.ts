@@ -31,6 +31,11 @@ export const DIRECTORY_FIELD_LENGTHS = {
 export type DirectoryField = keyof typeof DIRECTORY_FIELD_LENGTHS
 export type DirectoryProfileValues = Record<DirectoryField, string>
 export const DIRECTORY_FIELDS = Object.keys(DIRECTORY_FIELD_LENGTHS) as DirectoryField[]
+export const DIRECTORY_ADDRESS_FIELDS = [
+  'directory_country', 'directory_postal_code', 'directory_state', 'directory_city',
+  'directory_neighborhood', 'directory_street', 'directory_street_number',
+] as const
+export const DIRECTORY_DESCRIPTION_FIELDS = ['directory_description_es', 'directory_description_en'] as const
 export type StoredDirectoryField = Exclude<DirectoryField, 'company' | 'stand'>
 export const DIRECTORY_PROFILE_COLUMNS = DIRECTORY_FIELDS.filter(
   (field): field is StoredDirectoryField => field !== 'company' && field !== 'stand',

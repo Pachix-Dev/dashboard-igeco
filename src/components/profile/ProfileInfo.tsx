@@ -4,7 +4,7 @@ import { DirectoryProfileButton } from './DirectoryProfileForm';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { formatSquareMeters } from '@/lib/stand-space';
-import { getDirectoryProfileValues } from '@/lib/directory-profile';
+import { DIRECTORY_ADDRESS_FIELDS, DIRECTORY_DESCRIPTION_FIELDS, getDirectoryProfileValues, validateDirectoryField } from '@/lib/directory-profile';
 
 export default async function ProfileInfo() {
   const profile = await getProfile();
@@ -15,9 +15,6 @@ export default async function ProfileInfo() {
     ? { label: t('status.active'), color: 'text-emerald-400', bgColor: 'bg-emerald-500/10', borderColor: 'border-emerald-500/20' }
     : { label: t('status.disabled'), color: 'text-red-400', bgColor: 'bg-red-500/10', borderColor: 'border-red-500/20' };
   
-  // Check if profile is incomplete
-  const isIncomplete = !profile.name || !profile.company || !profile.stand || !profile.square_meters || !profile.address || !profile.description || !profile.photo || !profile.webpage || !profile.event || !profile.description_en;
-  
     if (profile.success === false) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-slate-50">
@@ -25,6 +22,25 @@ export default async function ProfileInfo() {
             </div>
         );
     }
+
+  const directoryProfile = getDirectoryProfileValues(profile);
+  const addressParts = DIRECTORY_ADDRESS_FIELDS.map(field => directoryProfile[field].trim());
+  const [country, postalCode, state, city, neighborhood, street, streetNumber] = addressParts;
+  const directoryAddress = [
+    [street, streetNumber].filter(Boolean).join(' '),
+    neighborhood,
+    [postalCode, city].filter(Boolean).join(' '),
+    [state, country].filter(Boolean).join(', '),
+  ].filter(Boolean).join('\n');
+  const [descriptionEs, descriptionEn] = DIRECTORY_DESCRIPTION_FIELDS.map(field => String(profile[field] ?? '').trim());
+  const prefilledDescriptions = DIRECTORY_DESCRIPTION_FIELDS.filter(field =>
+    profile[field] == null && directoryProfile[field].trim() && !validateDirectoryField(field, directoryProfile[field]),
+  );
+  const webpage = directoryProfile.webpage.trim();
+  const isIncomplete = [
+    profile.name, profile.company, profile.stand, profile.square_meters, profile.photo, profile.event,
+    webpage, ...addressParts, descriptionEs, descriptionEn,
+  ].some(value => typeof value === 'string' ? !value.trim() : !value);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-slate-50">
@@ -96,7 +112,7 @@ export default async function ProfileInfo() {
               {/* Edit button */}
               <div className="flex flex-wrap items-center gap-2 sm:mb-4">
                 <EditProfileButton profile={profile} />
-                <DirectoryProfileButton profile={getDirectoryProfileValues(profile)} />
+                <DirectoryProfileButton profile={directoryProfile} prefilledDescriptions={prefilledDescriptions} />
               </div>
             </div>
 
@@ -158,7 +174,7 @@ export default async function ProfileInfo() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-slate-400 mb-1">{t('fields.address')}</p>
-                    <p className="text-base font-semibold text-white truncate">{profile.address || 'N/A'}</p>
+                    <p className="text-base font-semibold text-white whitespace-pre-line break-words">{directoryAddress || 'N/A'}</p>
                   </div>
                 </div>
               </div>
@@ -188,9 +204,9 @@ export default async function ProfileInfo() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-slate-400 mb-1">{t('fields.webpage')}</p>
-                    {profile.webpage ? (
-                      <a href={profile.webpage} target="_blank" rel="noopener noreferrer" className="text-base font-semibold text-indigo-400 hover:text-indigo-300 truncate block">
-                        {profile.webpage}
+                    {webpage ? (
+                      <a href={webpage} target="_blank" rel="noopener noreferrer" className="text-base font-semibold text-indigo-400 hover:text-indigo-300 truncate block">
+                        {webpage}
                       </a>
                     ) : (
                       <p className="text-base font-semibold text-white truncate">N/A</p>
@@ -223,8 +239,8 @@ export default async function ProfileInfo() {
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-400 mb-1">{t('fields.description')}</p>
-                    <p className="text-base text-white line-clamp-3">{profile.description || t('fields.noDescription')}</p>
+                    <p className="text-sm font-medium text-slate-400 mb-1">{t('directory.fields.directory_description_es')}</p>
+                    <p className="text-base text-white whitespace-pre-wrap break-words">{descriptionEs || t('fields.noDescription')}</p>
                   </div>
                 </div>
               </div>
@@ -238,8 +254,8 @@ export default async function ProfileInfo() {
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-400 mb-1">{t('fields.description_en')}</p>
-                    <p className="text-base text-white line-clamp-3">{profile.description_en || t('fields.noDescription')}</p>
+                    <p className="text-sm font-medium text-slate-400 mb-1">{t('directory.fields.directory_description_en')}</p>
+                    <p className="text-base text-white whitespace-pre-wrap break-words">{descriptionEn || t('fields.noDescription')}</p>
                   </div>
                 </div>
               </div>

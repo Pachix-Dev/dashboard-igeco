@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { jwtVerify } from 'jose';
 import { revalidatePath } from 'next/cache';
 import type { RowDataPacket } from 'mysql2/promise';
-import { DIRECTORY_FIELDS, DIRECTORY_PROFILE_COLUMNS, validateDirectoryField, type DirectoryField } from '@/lib/directory-profile';
+import { DIRECTORY_DESCRIPTION_FIELDS, DIRECTORY_FIELDS, DIRECTORY_PROFILE_COLUMNS, validateDirectoryField, type DirectoryField } from '@/lib/directory-profile';
 import { saveDirectoryFields, withDirectoryTransaction, type DirectoryChange } from '@/lib/directory-profile-store';
 import { normalizeSquareMeters } from '@/lib/stand-space';
 
@@ -91,6 +91,7 @@ export async function updateDirectoryProfile(formData: FormData) {
     const errors: Partial<Record<DirectoryField, NonNullable<ReturnType<typeof validateDirectoryField>>>> = {};
     const profileChanges: [DirectoryField, string | null][] = [];
     const directoryChanges: DirectoryChange[] = [];
+    const prefilledDescriptions = new Set(formData.getAll('prefilledDescriptions'));
 
     for (const field of DIRECTORY_FIELDS) {
       const entries = formData.getAll(field);
@@ -108,9 +109,10 @@ export async function updateDirectoryProfile(formData: FormData) {
       }
 
       // NULL permite precargar la descripción anterior; una cadena vacía es un borrado explícito.
-      const storedValue = field === 'directory_description_es' || field === 'directory_description_en' ? value : value || null;
+      const isDescription = DIRECTORY_DESCRIPTION_FIELDS.some(description => description === field);
+      const storedValue = isDescription ? value : value || null;
       if (field === 'company' || field === 'stand') profileChanges.push([field, storedValue]);
-      else directoryChanges.push([field, storedValue]);
+      else directoryChanges.push([field, storedValue, isDescription && prefilledDescriptions.has(field)]);
     }
 
     if (Object.keys(errors).length) return { success: false as const, errors };

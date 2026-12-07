@@ -8,7 +8,7 @@ import {
   type StoredDirectoryField,
 } from '@/lib/directory-profile'
 
-export type DirectoryChange = [StoredDirectoryField, string | null]
+export type DirectoryChange = [field: StoredDirectoryField, value: string | null, onlyIfMissing?: boolean]
 
 export function readDirectoryLinks(row: Record<string, unknown>): DirectoryLinks {
   return {
@@ -53,7 +53,10 @@ export async function saveDirectoryFields(connection: PoolConnection, userId: nu
 
   const columns = changes.map(([field]) => `\`${field}\``)
   const placeholders = columns.map(() => '?').join(', ')
-  const assignments = columns.map(column => `${column} = VALUES(${column})`).join(', ')
+  const assignments = columns.map((column, index) => changes[index][2]
+    ? `${column} = COALESCE(${column}, VALUES(${column}))`
+    : `${column} = VALUES(${column})`,
+  ).join(', ')
   // Una cadena vacía conserva la decisión de quitar un enlace al volver a ejecutar la migración.
   const values = changes.map(([field, value]) =>
     value ?? (DIRECTORY_LINK_FIELDS.some(link => link === field) ? '' : null),
