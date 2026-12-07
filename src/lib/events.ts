@@ -17,9 +17,9 @@ const EVENT_DETAILS: Record<EventName, EventDetails> = {
   ECOMONDO: {
     name: 'ECOMONDO',
     dates: {
-      es: '14 - 16 de abril 2026',
-      en: 'April 14 - 16, 2026',
-      it: '14 - 16 aprile 2026'
+      es: '20 al 22 de abril de 2027',
+      en: 'April 20–22, 2027',
+      it: '20–22 aprile 2027'
     },
     venue: {
       es: 'Expo Guadalajara, Jalisco',
@@ -30,9 +30,9 @@ const EVENT_DETAILS: Record<EventName, EventDetails> = {
   'RE+ MEXICO': {
     name: 'RE+ MEXICO',
     dates: {
-      es: '14 - 16 de abril 2026',
-      en: 'April 14 - 16, 2026',
-      it: '14 - 16 aprile 2026'
+      es: '20 al 22 de abril de 2027',
+      en: 'April 20–22, 2027',
+      it: '20–22 aprile 2027'
     },
     venue: {
       es: 'Expo Guadalajara, Jalisco',
@@ -43,9 +43,9 @@ const EVENT_DETAILS: Record<EventName, EventDetails> = {
   'SMART TECHNOLOGY EXPO': {
     name: 'SMART TECHNOLOGY EXPO',
     dates: {
-      es: '18 - 20 de noviembre de 2026',
-      en: 'November 18 - 20, 2026',
-      it: '18 - 20 novembre 2026'
+      es: '17 al 19 de noviembre de 2027',
+      en: 'November 17–19, 2027',
+      it: '17–19 novembre 2027'
     },
     venue: {
       es: 'Expo Guadalajara, Jalisco',

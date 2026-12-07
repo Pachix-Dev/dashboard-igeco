@@ -8,9 +8,21 @@ import { getEventDetails, getSupportedLocale } from '@/lib/events';
 export const dynamic = 'force-dynamic';
 
 const schedule = [
-  { activity: 'mounting', note: 'dailySchedule' },
-  { activity: 'event', note: 'dailySchedule' },
-  { activity: 'dismantling', note: 'continuousSchedule' }
+  {
+    activity: 'mounting',
+    periods: [{ date: 'mountingDate', hours: 'mountingHours', note: 'dailySchedule' }]
+  },
+  {
+    activity: 'event',
+    periods: [
+      { date: 'eventRegularDays', hours: 'eventRegularHours' },
+      { date: 'eventClosingDay', hours: 'eventClosingHours' }
+    ]
+  },
+  {
+    activity: 'dismantling',
+    periods: [{ date: 'dismantlingDate', hours: 'dismantlingHours', note: 'continuousSchedule' }]
+  }
 ] as const;
 
 export default async function Dashboard() {
@@ -27,6 +39,7 @@ export default async function Dashboard() {
   const t = await getTranslations('Dashboard');
   const locale = getSupportedLocale(await getLocale());
   const eventDetails = getEventDetails(session.event);
+  const showAprilSchedule = !eventDetails || eventDetails.name === 'ECOMONDO' || eventDetails.name === 'RE+ MEXICO';
 
   // Check if profile is incomplete
   const isProfileIncomplete = !session.company || !session.stand || !session.description || !session.description_en || !session.phone || !session.address || !session.photo;
@@ -170,37 +183,47 @@ export default async function Dashboard() {
           </div>
         </div>
 
-        <section
-          aria-labelledby="operational-schedule-title"
-          lang={locale}
-          className="rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/10 to-slate-950/60 p-4 shadow-lg shadow-amber-500/5 [container-type:inline-size] sm:p-6"
-        >
-          <header className="flex items-center gap-3">
-            <div aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/20 text-amber-300">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 512 512">
-                <path fill="currentColor" d="M256 0C114.6 0 0 114.6 0 256s114.6 256 256 256s256-114.6 256-256S397.4 0 256 0m0 469.3c-117.8 0-213.3-95.5-213.3-213.3S138.2 42.7 256 42.7S469.3 138.2 469.3 256S373.8 469.3 256 469.3m21.3-384h-42.7v192H384v-42.7H277.3z" />
-              </svg>
-            </div>
-            <h2 id="operational-schedule-title" className="min-w-0 break-words text-xl font-semibold leading-snug text-amber-50 sm:text-2xl">
-              {t('officialDates.title')}
-            </h2>
-          </header>
+        {showAprilSchedule && (
+          <section
+            aria-labelledby="operational-schedule-title"
+            lang={locale}
+            className="rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/10 to-slate-950/60 p-4 shadow-lg shadow-amber-500/5 [container-type:inline-size] sm:p-6"
+          >
+            <header className="flex items-center gap-3">
+              <div aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/20 text-amber-300">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 512 512">
+                  <path fill="currentColor" d="M256 0C114.6 0 0 114.6 0 256s114.6 256 256 256s256-114.6 256-256S397.4 0 256 0m0 469.3c-117.8 0-213.3-95.5-213.3-213.3S138.2 42.7 256 42.7S469.3 138.2 469.3 256S373.8 469.3 256 469.3m21.3-384h-42.7v192H384v-42.7H277.3z" />
+                </svg>
+              </div>
+              <h2 id="operational-schedule-title" className="min-w-0 break-words text-xl font-semibold leading-snug text-amber-50 sm:text-2xl">
+                {t('officialDates.title')}
+              </h2>
+            </header>
 
-          <ol role="list" className="mt-4 grid grid-cols-1 gap-3 [@container(min-width:48rem)]:grid-cols-3 sm:mt-5">
-            {schedule.map(({ activity, note }) => (
-              <li key={activity} className="min-w-0 rounded-xl border border-white/10 bg-slate-950/70 p-4">
-                <h3 className="text-base font-semibold leading-6 text-white">{t(`officialDates.${activity}Label`)}</h3>
-                <p className="mt-1 text-sm leading-5 text-slate-200">{t(`officialDates.${activity}Date`)}</p>
-                <div className="mt-3 border-t border-white/10 pt-3">
-                  <p className="text-base font-semibold leading-6 tabular-nums text-amber-200">
-                    {t(`officialDates.${activity}Hours`)}
-                  </p>
-                  <p className="mt-0.5 text-sm leading-5 text-slate-300">{t(`officialDates.${note}`)}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+            <ol role="list" className="mt-4 grid grid-cols-1 gap-3 [@container(min-width:48rem)]:grid-cols-3 sm:mt-5">
+              {schedule.map(({ activity, periods }) => (
+                <li key={activity} className="min-w-0 rounded-xl border border-white/10 bg-slate-950/70 p-4">
+                  <h3 className="text-lg font-semibold leading-6 text-white">{t(`officialDates.${activity}Label`)}</h3>
+                  <dl className="mt-3 space-y-3 border-t border-white/10 pt-3">
+                    {periods.map((period) => (
+                      <div key={period.date}>
+                        <dt className="text-base font-semibold leading-6 text-slate-100">
+                          {t(`officialDates.${period.date}`)}
+                        </dt>
+                        <dd className="mt-1 text-sm leading-5">
+                          <p className="font-medium tabular-nums text-amber-200">{t(`officialDates.${period.hours}`)}</p>
+                          {'note' in period && (
+                            <p className="mt-0.5 text-slate-300">{t(`officialDates.${period.note}`)}</p>
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         {/* Important Points Section */}
         {/* <div className="rounded-3xl border border-white/10 bg-white/5 p-8 shadow-2xl shadow-blue-500/5 backdrop-blur">
