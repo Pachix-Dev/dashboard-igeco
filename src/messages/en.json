@@ -521,7 +521,7 @@
   },
   "ProfilePage": {
     "directory": {
-      "title": "Directory listing",
+      "title": "My Directory",
       "subtitle": "Complete the details for your company's listing in the exhibitor directory.",
       "selectOption": "Select an option",
       "pendingOptions": "Options pending",

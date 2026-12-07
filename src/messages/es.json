@@ -311,7 +311,7 @@
   },
   "ProfilePage": {
     "directory": {
-      "title": "Ficha para el directorio",
+      "title": "Mi Directorio",
       "subtitle": "Completa los datos que se usarán para la ficha de tu empresa en el directorio de expositores.",
       "selectOption": "Selecciona una opción",
       "pendingOptions": "Opciones pendientes",

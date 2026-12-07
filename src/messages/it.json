@@ -332,7 +332,7 @@
   },
   "ProfilePage": {
     "directory": {
-      "title": "Scheda del catalogo",
+      "title": "La mia scheda",
       "subtitle": "Completa i dati della tua azienda per il catalogo degli espositori.",
       "selectOption": "Seleziona un’opzione",
       "pendingOptions": "Opzioni da definire",
