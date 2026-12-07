@@ -49,9 +49,14 @@
       "mountingLabel": "Montaje",
       "eventLabel": "Evento",
       "dismantlingLabel": "Desmontaje",
-      "mountingDate": "15 al 17 de noviembre de 2026",
-      "eventDate": "18 al 20 de noviembre de 2026",
-      "dismantlingDate": "20 al 21 de noviembre de 2026"
+      "mountingDate": "18 y 19 de abril de 2027",
+      "mountingHours": "08:00 a 22:00 h",
+      "eventDate": "20, 21 y 22 de abril de 2027",
+      "eventHours": "11:00 a 18:00 h",
+      "dismantlingDate": "22 y 23 de abril de 2027",
+      "dismantlingHours": "18:00 h del 22 a 08:00 h del 23",
+      "dailySchedule": "Cada día",
+      "continuousSchedule": "Horario continuo"
     },
     "points": {
       "1": "La entrega de gafetes para expositores se llevará a cabo el día 17 de noviembre, a partir de las 12:00 hrs, en el módulo de atención a expositores, deberas presentar una identificación oficial.",
