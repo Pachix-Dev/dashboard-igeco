@@ -45,12 +45,22 @@ export const DIRECTORY_LINK_FIELDS = ['webpage', 'facebook', 'instagram', 'linke
 export type DirectoryLinkField = (typeof DIRECTORY_LINK_FIELDS)[number]
 export type DirectoryLinks = Record<DirectoryLinkField, string | null>
 
-type CatalogOption = { value: string; label: string }
+type CatalogOption = { value: string; labelKey: string }
 
 export const DIRECTORY_CATALOGS = {
-  directory_sector: [],
-  directory_product_category: [],
-  directory_products_services: [],
+  directory_sector: [
+    { value: 'Monitoreo y tratamiento del agua', labelKey: 'sectors.waterMonitoringAndTreatment' },
+    { value: 'Economía circular y valorización de residuos', labelKey: 'sectors.circularEconomyAndWasteValorization' },
+    { value: 'Bioeconomía y aprovechamiento de recursos naturales', labelKey: 'sectors.bioeconomyAndNaturalResources' },
+    { value: 'Infraestructura y ciudades sostenibles', labelKey: 'sectors.infrastructureAndSustainableCities' },
+    { value: 'Energía solar', labelKey: 'sectors.solarEnergy' },
+    { value: 'Eficiencia energética', labelKey: 'sectors.energyEfficiency' },
+    { value: 'Almacenamiento', labelKey: 'sectors.energyStorage' },
+    { value: 'Energía eólica', labelKey: 'sectors.windEnergy' },
+    { value: 'Hidrógeno renovable', labelKey: 'sectors.renewableHydrogen' },
+    { value: 'Servicios y consultoría', labelKey: 'sectors.servicesAndConsulting' },
+    { value: 'Componentes y equipo', labelKey: 'sectors.componentsAndEquipment' },
+  ],
 } satisfies Record<string, readonly CatalogOption[]>
 
 export const DIRECTORY_PARTICIPATION = ['exhibitor', 'sponsor', 'both'] as const

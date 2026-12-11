@@ -95,6 +95,8 @@ function DirectoryProfileForm({ profile, prefilledDescriptions, onClose }: Direc
   function renderField(field: DirectoryField) {
     const id = `directory-${field}`
     const catalog = getDirectoryCatalog(field)
+    const savedValue = profile[field]
+    const hasSavedOptionOutsideCatalog = catalog && savedValue && !catalog.some(option => option.value === savedValue)
     const isParticipation = field === 'directory_participation'
     const isDescription = DIRECTORY_DESCRIPTION_FIELDS.some(description => description === field)
     const inputMode = field === 'directory_contact_phone' ? 'tel'
@@ -105,7 +107,7 @@ function DirectoryProfileForm({ profile, prefilledDescriptions, onClose }: Direc
     const descriptionId = isDescription ? `${id}-help` : undefined
     const errorId = error ? `${id}-error` : undefined
     const fieldRegistration = catalog?.length === 0
-      ? { disabled: true, value: profile[field] }
+      ? { disabled: true, value: savedValue }
       : register(field, {
         validate: value => {
           if (value === defaultValues?.[field]) return true
@@ -129,8 +131,8 @@ function DirectoryProfileForm({ profile, prefilledDescriptions, onClose }: Direc
         {catalog || isParticipation ? (
           <select {...props}>
             <option value=''>{t(catalog?.length === 0 ? 'pendingOptions' : 'selectOption')}</option>
-            {catalog?.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            {catalog?.length === 0 && profile[field] && <option value={profile[field]}>{profile[field]}</option>}
+            {catalog?.map(({ value, labelKey }) => <option key={value} value={value}>{t(labelKey)}</option>)}
+            {hasSavedOptionOutsideCatalog && <option value={savedValue}>{savedValue}</option>}
             {isParticipation && DIRECTORY_PARTICIPATION.map(value => (
               <option key={value} value={value}>{t(`participation.${value}`)}</option>
             ))}

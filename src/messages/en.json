@@ -551,6 +551,19 @@
         "sponsor": "Sponsor",
         "both": "Exhibitor and sponsor"
       },
+      "sectors": {
+        "waterMonitoringAndTreatment": "Water monitoring and treatment",
+        "circularEconomyAndWasteValorization": "Circular economy and waste valorization",
+        "bioeconomyAndNaturalResources": "Bioeconomy and use of natural resources",
+        "infrastructureAndSustainableCities": "Infrastructure and sustainable cities",
+        "solarEnergy": "Solar energy",
+        "energyEfficiency": "Energy efficiency",
+        "energyStorage": "Energy storage",
+        "windEnergy": "Wind energy",
+        "renewableHydrogen": "Renewable hydrogen",
+        "servicesAndConsulting": "Services and consulting",
+        "componentsAndEquipment": "Components and equipment"
+      },
       "errors": {
         "required": "This field is required.",
         "tooLong": "Enter up to {max} characters.",
